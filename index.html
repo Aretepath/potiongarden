@@ -3,9 +3,145 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Layla's Potion Garden</title>
-  <script type="module" crossorigin src="./assets/index-D-HjQYZk.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BKRrDv3o.css">
+<title>Layla's Potion Garden</title>
+<style>
+  :root{font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;color:#294436;background:#e7ecd9}
+  *{box-sizing:border-box}
+  body{margin:0;height:100vh;min-height:620px;overflow:hidden;background:#eaf1dc}
+  button{font:inherit;color:inherit;cursor:pointer;border:0}
+  .game{height:100%;display:grid;grid-template-rows:70px 1fr}
+  header{display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:linear-gradient(110deg,#213d35,#315747 70%,#3a624a);border-bottom:4px solid #d7ad5b;z-index:2;color:#fff4d8}
+  .brand{font-size:21px;font-weight:900;color:#fff2ce;letter-spacing:.2px;text-shadow:0 2px 0 #172f2b}
+  .brand small{display:block;color:#c5d5a5;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+  .header-actions{display:flex;align-items:center;gap:12px}
+  .game-menu-button{background:#fff1c8;color:#654928;border:2px solid #d2ad64;border-radius:12px;padding:8px 12px;font-weight:900;box-shadow:0 2px 0 #172f2b55}
+  .stats{display:flex;gap:12px;align-items:center;font-weight:800}
+  .stat{background:#fff4d8;color:#654928;border:2px solid #e3c77e;border-radius:20px;padding:8px 13px;box-shadow:0 2px 0 #172f2b55}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 354px;min-height:0;transition:grid-template-columns .2s ease}
+  .layout.menu-collapsed{grid-template-columns:minmax(0,1fr) 58px}
+  .world-wrap{position:relative;overflow:hidden;background:#78995d}
+  canvas{display:block;width:100%;height:100%;image-rendering:auto;cursor:crosshair}
+  .hint,.location{background:#fff4dcee;border:2px solid #b88d48;border-radius:13px;box-shadow:0 3px 10px #18352d66}
+  .hint{position:absolute;left:16px;bottom:15px;padding:9px 13px;font-size:12px;font-weight:700}
+  .location{position:absolute;top:15px;left:16px;padding:8px 13px;font-size:13px;font-weight:900;color:#42634a}
+  .right{position:relative;background:#faf1dc;border-left:3px solid #bd9955;display:flex;flex-direction:column;min-height:0}
+  .right-head{height:39px;min-height:39px;display:flex;align-items:center;justify-content:space-between;padding:4px 12px 0 15px;color:#8e805e;font-size:11px;font-weight:900;letter-spacing:.7px;text-transform:uppercase}
+  .menu-toggle{background:#e8dfc7;border:1px solid #c9b98f;border-radius:8px;padding:5px 9px;color:#526b49;font-size:11px;font-weight:900}
+  .menu-toggle:hover{background:#dce7c7}
+  .right.collapsed{align-items:center}
+  .right.collapsed .right-head{width:100%;height:100%;min-height:0;padding:8px 0;justify-content:center}
+  .right.collapsed .right-head span,.right.collapsed .tabs,.right.collapsed .panel{display:none}
+  .right.collapsed .menu-toggle{width:38px;height:38px;padding:0;font-size:17px}
+  .tabs{display:grid;grid-template-columns:repeat(5,1fr);padding:11px 6px 0;gap:3px;border-bottom:2px solid #dfcfaa}
+  .tab{padding:10px 2px;background:transparent;border-radius:10px 10px 0 0;font-weight:900;color:#82785d;font-size:12px}
+  .tab.active{background:#dce7c7;color:#345a42;box-shadow:inset 0 -3px #78945c}
+  .panel{padding:15px;overflow:auto;flex:1;background:radial-gradient(ellipse at 100% 0%,#f2e7c9 0,transparent 55%)}
+  h2{margin:0 0 5px;color:#365b42;font-size:20px}
+  .sub{font-size:12px;line-height:1.45;color:#788371;margin:0 0 14px}
+  .section-title{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.7px;color:#9c8653;margin:17px 0 8px}
+  .filter-toggle{display:flex;align-items:center;gap:8px;margin:8px 0 11px;padding:9px 10px;background:#edf2df;border:1px solid #d5dfbf;border-radius:10px;font-size:12px;font-weight:800;color:#496346;cursor:pointer}
+  .filter-toggle input{width:16px;height:16px;margin:0;accent-color:#688e50}
+  .ready-count{margin-left:auto;background:#fffdf5;border-radius:20px;padding:3px 8px;color:#647a4c}
+  .transform-progress{height:13px;margin-top:10px;overflow:hidden;background:#e4dcc7;border:2px solid #8a7954;border-radius:10px;box-shadow:inset 0 1px 3px #594b3028}
+  .transform-progress-fill{height:100%;width:0;background:linear-gradient(90deg,#84c668,#d7e779,#8fd698);border-radius:8px;transition:width .08s linear}
+  .transform-status{margin:6px 0 0!important;color:#617747!important;font-size:11px!important;font-weight:900}
+  .mix-progress{height:16px;margin-top:10px;overflow:hidden;background:#e4dcc7;border:2px solid #8a7954;border-radius:10px;box-shadow:inset 0 1px 3px #594b3028}
+  .mix-progress-fill{height:100%;width:0;background:linear-gradient(90deg,#79bb72,#c7e77d,#75c99c);border-radius:8px;transition:width .08s linear}
+  .mix-progress-fill.failed{background:linear-gradient(90deg,#e6a25f,#e36f69)}
+  .mix-status{margin:6px 0 0!important;color:#617747!important;font-size:11px!important;font-weight:900}
+  .mix-status.failed{color:#a44949!important}
+  .inventory{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .item{display:flex;align-items:center;gap:8px;background:#fffdf5;border:1px solid #dfd4b8;border-radius:11px;padding:7px 8px;font-size:12px;min-width:0;box-shadow:0 2px 0 #dacbab}
+  .item .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-weight:700}
+  .count{font-weight:900;color:#6b8655}
+  .dot{font-size:17px}
+  .flower-art{display:inline-grid;place-items:center;width:25px;height:27px;flex:none;vertical-align:middle}
+  .flower-art svg{display:block;width:100%;height:100%;overflow:visible}
+  .recipe small .flower-art{width:19px;height:20px;margin-right:2px}
+  .library-group{margin:8px 0 14px;padding:10px;background:#fffdf5;border:1px solid #dfd4b8;border-radius:12px}
+  .library-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .library-entry{display:flex;align-items:center;gap:7px;min-width:0;padding:6px;background:#f8f3e5;border-radius:9px;font-size:10px}
+  .library-entry .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+  .library-entry.undiscovered{opacity:.58}
+  .recipe{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;background:#fffdf5;border:1px solid #dfd4b8;border-radius:12px;margin:6px 0;font-size:12px;box-shadow:0 2px 0 #dacbab}
+  .recipe strong{display:block;font-size:12px}
+  .recipe small{display:block;color:#89917e;margin-top:3px}
+  .make,.action{background:linear-gradient(#84aa61,#668c4c);color:white;border:1px solid #567442;border-radius:9px;padding:8px 10px;font-weight:900;font-size:11px;white-space:nowrap;box-shadow:0 2px 0 #49633c}
+  .make:hover,.action:hover{background:linear-gradient(#95b970,#709952)}
+  .make:disabled,.action:disabled{opacity:.42;cursor:not-allowed}
+  .cards{display:grid;gap:8px}
+  .card{padding:11px;background:#fffdf5;border:1px solid #dfd4b8;border-radius:12px;box-shadow:0 2px 0 #dacbab}
+  .cardhead{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:900}
+  .card p{margin:5px 0 9px;color:#88917e;font-size:11px;line-height:1.4}
+  .card-actions{display:flex;gap:6px}
+  .soft{background:#eee9d9;color:#627554}
+  .rarity{font-size:10px;font-weight:900;border-radius:20px;padding:3px 7px}
+  .common{color:#4b914b;background:#e5f4dd}.rare{color:#367cc4;background:#e2f0fc}.epic{color:#914db6;background:#f3e5fb}.legendary{color:#d48026;background:#fff0d9}
+  .empty{color:#827d69;background:#fffdf5;border:1px dashed #cbbd98;border-radius:12px;padding:15px;text-align:center;font-size:12px;line-height:1.5}
+  .notice{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:4;background:#fff1c8;border:2px solid #d5ad5c;color:#5a4424;padding:10px 16px;border-radius:14px;font-weight:900;box-shadow:0 4px 15px #18352d66;pointer-events:none;opacity:0;transition:opacity .2s}
+  .notice.show{opacity:1}
+  .celebration{position:absolute;inset:0;z-index:5;display:grid;place-items:center;pointer-events:none;opacity:0;visibility:hidden}
+  .celebration.show{visibility:visible;animation:celebration-fade 1.7s ease both}
+  .celebration-card{position:relative;display:grid;justify-items:center;gap:4px;min-width:190px;padding:18px 26px;background:#fff5d9;border:3px solid #d6ae58;border-radius:22px;box-shadow:0 8px 26px #29443666;color:#38513d;text-align:center}
+  .celebration.show .celebration-card{animation:celebration-pop 1.7s cubic-bezier(.2,.8,.2,1) both}
+  .celebration-icon{font-size:38px;line-height:1.1;filter:drop-shadow(0 3px 1px #755c3566)}
+  .celebration-card strong{font-size:17px}
+  .celebration-card span{font-size:12px;font-weight:800;color:#81704c}
+  .celebration-card:before,.celebration-card:after{position:absolute;font-size:26px;animation:celebration-sparkle 1.1s ease-in-out infinite alternate}
+  .celebration-card:before{content:"✨";left:-27px;top:-16px}
+  .celebration-card:after{content:"✦";right:-23px;bottom:-12px;color:#edbd55;animation-delay:.2s}
+  .celebration.coins .celebration-card:before{content:"🪙"}
+  .celebration.clothes .celebration-card:before{content:"🌟"}
+  @keyframes celebration-fade{0%,100%{opacity:0}10%,78%{opacity:1}}
+  @keyframes celebration-pop{0%{transform:translateY(22px) scale(.5)}14%{transform:translateY(-4px) scale(1.08)}25%,75%{transform:translateY(0) scale(1)}100%{transform:translateY(-10px) scale(.94)}}
+  @keyframes celebration-sparkle{from{transform:scale(.7) rotate(-12deg)}to{transform:scale(1.15) rotate(12deg)}}
+  @media(prefers-reduced-motion:reduce){.celebration.show,.celebration.show .celebration-card,.celebration-card:before,.celebration-card:after{animation-duration:.01ms}}
+  .wardrobe{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .slot{padding:9px;background:#fffdf5;border:1px solid #dfd4b8;border-radius:10px;font-size:11px;box-shadow:0 2px 0 #dacbab}
+  .slot b{display:block;margin-bottom:4px;color:#789068}
+  .cloth-options{display:grid;gap:8px}
+  .cloth-option{display:grid;grid-template-columns:70px 1fr;gap:10px;align-items:center;padding:8px;background:#fffdf5;border:1px solid #dfd4b8;border-radius:12px;box-shadow:0 2px 0 #dacbab}
+  .cloth-thumb{display:grid;place-items:center;width:70px;height:64px;padding:4px;border:2px solid #d5d4c2;border-radius:11px;background:linear-gradient(145deg,#fff,#f0ead9);transition:transform .15s,box-shadow .15s}
+  .cloth-thumb:hover{transform:scale(1.06);box-shadow:0 3px 8px #38553832}
+  .cloth-thumb.rare{border-color:#82b5e3}.cloth-thumb.epic{border-color:#c49ade}.cloth-thumb.legendary{border-color:#e4b46a}
+  .cloth-thumb svg{width:100%;height:100%}
+  .cloth-info{min-width:0}
+  .cloth-name{font-size:12px;font-weight:900;margin-bottom:5px}
+  .cloth-meta{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+  .cloth-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .preview-modal[hidden]{display:none}
+  .preview-modal{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:18px}
+  .preview-scrim{position:absolute;inset:0;background:#172b27b8;backdrop-filter:blur(3px)}
+  .preview-dialog{position:relative;display:grid;grid-template-columns:210px minmax(0,1fr);align-items:center;gap:20px;width:min(520px,100%);padding:24px;background:#fff8e7;border:3px solid #d2ad64;border-radius:22px;box-shadow:0 18px 60px #10241d80}
+  .preview-close{position:absolute;right:10px;top:8px;width:34px;height:34px;border-radius:50%;background:#eee5cf;font-size:21px;font-weight:900}
+  .preview-art{display:grid;place-items:center;width:200px;height:190px;background:radial-gradient(ellipse,#fff 0,#e8edda 70%);border:2px solid #d9dfc6;border-radius:20px}
+  .preview-art svg{width:90%;height:90%}
+  .preview-copy{padding-right:8px}
+  .preview-eyebrow{margin:0 0 7px;color:#9c8653;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+  .preview-copy h2{margin-bottom:8px}
+  .preview-copy .sub{margin-top:12px}
+  .preview-action{min-width:155px}
+  .game-modal[hidden]{display:none}
+  .game-modal{position:fixed;inset:0;z-index:11;display:grid;place-items:center;padding:18px}
+  .game-modal-card{position:relative;width:min(410px,100%);padding:24px;background:#fff8e7;border:3px solid #d2ad64;border-radius:22px;box-shadow:0 18px 60px #10241d80}
+  .game-modal-card h2{margin-bottom:8px}
+  .game-modal-actions{display:grid;gap:9px;margin-top:16px}
+  .game-modal-actions .action{padding:11px 14px;font-size:13px;text-align:left}
+  .game-modal-status{padding:9px 11px;background:#edf2df;border:1px solid #d5dfbf;border-radius:10px;color:#496346;font-size:12px;line-height:1.4}
+  .new-game-confirm{margin-top:14px;padding:13px;background:#fff0d9;border:1px solid #e6c58e;border-radius:12px}
+  .new-game-confirm p{font-size:12px;line-height:1.45}
+  .new-game-buttons{display:flex;gap:8px}
+  .lore-modal[hidden]{display:none}
+  .lore-modal{position:fixed;inset:0;z-index:12;display:grid;place-items:center;padding:18px}
+  .lore-dialog{position:relative;width:min(440px,100%);padding:26px 26px 22px;background:#fff8e7;border:3px solid #d2ad64;border-radius:22px;box-shadow:0 18px 60px #10241d80;text-align:center}
+  .lore-icon{font-size:58px;line-height:1.1;margin:4px 0 8px;filter:drop-shadow(0 3px 2px #4c553855)}
+  .lore-place{margin:0 0 6px;color:#9c8653;font-size:11px;font-weight:900;letter-spacing:1px;text-transform:uppercase}
+  .lore-story{margin:12px 0 18px;color:#52644f;font-size:15px;line-height:1.65}
+  .lore-dialog .action{min-width:145px;padding:10px 16px}
+  @media(max-width:500px){.preview-dialog{grid-template-columns:1fr;justify-items:center;gap:12px;padding:24px 18px 18px}.preview-art{width:170px;height:150px}.preview-copy{text-align:center;padding:0}.preview-copy .rarity{display:inline-block}}
+  @media(max-width:850px){.layout{grid-template-columns:minmax(0,1fr) 300px}.panel{padding:11px}}
+  @media(max-width:650px){body{min-height:560px}.game{grid-template-rows:58px 1fr}.layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 42vh}.layout.menu-collapsed{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 56px}.right{border-left:0;border-top:3px solid #bd9955}.right-head{height:35px;min-height:35px;padding-top:0}.right.collapsed .right-head{height:100%;min-height:0}.tabs{padding-top:7px}.header-actions{gap:6px}.game-menu-button{padding:6px 8px;font-size:11px}.stats{gap:5px}.stat{padding:6px 8px;font-size:12px}.brand{font-size:17px}header{padding:0 10px}.hint{font-size:10px}}
+</style>
 </head>
 <body>
 <div class="game">
@@ -76,9 +212,435 @@
     <p class="lore-story" id="lore-story"></p>
     <button class="action" type="button" data-close-lore>Back to the garden</button>
   </section>
-</div>
+</div>
+<script>
+(()=>{
+  const flowers=[
+    "Sunpetal","Moonbell","Starblossom","Honeybud","Dewdrop Daisy","Rosewhistle","Cloudcap","Berrybloom","Glowfern","Mossmallow",
+    "Cloverkiss","Peach Poppy","Snowkiss","Ember Tulip","Rainlily","Windflower","Dream Orchid","Bumblecup","Silverleaf","Coralbell",
+    "Bluebell","Goldenrod","Foxglove","Lavender Lace","Jade Mint","Ruby Rose","Frostbud","Twilight Iris","Comet Bloom","Willow Waltz"
+  ];
+  const snowFlowers=["Icebell","Snowdrop Star","Glacier Lily","Aurora Poppy","Frostlace","Icicle Iris","Polar Peony","Winterglow","Bluefrost Bloom","Silver Snowcap","Chillberry","Tundra Tulip","Crystal Flake","Northwind Daisy","Moonfrost Orchid"];
+  const sandFlowers=["Duneblossom","Suncup","Mirage Lily","Cactus Rose","Golden Sandstar","Oasis Orchid","Amber Poppy","Desert Bell","Sunscale Bloom","Dune Daisy","Prickly Pearl","Heatwave Hibiscus","Saffron Sprout","Sandstone Sage","Twilight Cactus"];
+  const mountainFlowers=["Cliffrose","Peak Iris","Cloudberry Bell","Craggy Poppy","Summit Star","Eagle Fern","Highland Heather","Granite Glow","Skyreach Orchid","Windcrest Bloom","Alpine Aster","Stonecrop Spark","Ridge Lily","Thunderbud","Avalanche Violet"];
+  const biomeFlowerNames={meadow:flowers,snow:snowFlowers,sand:sandFlowers,mountain:mountainFlowers},allFlowers=Object.values(biomeFlowerNames).flat();
+  const crystals=["Rose Quartz","Moonstone","Sunstone","Amethyst","Jade Crystal","Skyglass","Amber Shard","Frost Crystal","Opal","Starlight Crystal"];
+  const variants=["Crystal Sunpetal","Moonlit Moonbell","Stardust Starblossom","Honeyglow Honeybud","Dewshine Daisy","Rose Quartz Rosewhistle","Cloudglass Cloudcap","Berryglint Berrybloom","Glowstone Glowfern","Mosscrystal Mossmallow","Cloverstone Cloverkiss","Peachlight Poppy","Snowglow Snowkiss","Emberglass Tulip","Raincrystal Rainlily","Windstone Windflower","Dreamglass Orchid","Bumbleglow Bumblecup","Silverspark Silverleaf","Coralglow Coralbell"];
+  const meadowPotions=["Sunshine Sip","Moonbeam Mist","Starlight Tonic","Honeyheart Potion","Dewdrop Draught","Rosewhistle Remedy","Cloudfloat Elixir","Berrybloom Brew","Glowfern Glow","Mossmallow Magic","Cloverkiss Calm","Peachy Potion","Snowkiss Chill","Ember Tulip Tonic","Rainlily Refresh","Windflower Whirl","Dream Orchid Dream","Bumblecup Boost","Silverleaf Shimmer","Coralbell Courage","Bluebell Breeze","Goldenrod Glow","Foxglove Fizz","Lavender Lullaby","Jade Mint Cooler","Ruby Rose Radiance","Frostbud Fizz","Twilight Iris Tonic","Comet Bloom Blast","Willow Waltz Wonder"];
+  const potionNames=[...meadowPotions,...snowFlowers.map(name=>name+" Chill"),...sandFlowers.map(name=>name+" Cooler"),...mountainFlowers.map(name=>name+" Tonic")];
+  const rarities=["Common","Rare","Epic","Legendary"], slots=["Hat","Scarf","Coat","Gloves","Trousers","Shoes"];
+  const prices={Common:20,Rare:60,Epic:150,Legendary:350};
+  const clothingNames={Hat:["Daisy Hat","Bluebell Beret","Moonbeam Crown","Sunshine Tiara"],Scarf:["Clover Scarf","Sky Ribbon","Starry Wrap","Golden Sash"],Coat:["Meadow Coat","Cloud Cape","Velvet Robe","Aurora Mantle"],Gloves:["Gardener Gloves","Crystal Mittens","Dreamweaver Gloves","Starlight Gauntlets"],Trousers:["Comfy Breeches","River Trousers","Twilight Leggings","Royal Slacks"],Shoes:["Daisy Boots","Cloudstep Shoes","Moonwalkers","Golden Wings"]};
+  const activeSaveKey="willowPotionGarden",manualSaveKey="willowPotionGardenSave";
+  function recipePartner(i){if(i<30)return (i+1)%30;if(i<45)return i===44?30:i+1;if(i<60)return i===59?45:i+1;return i===74?60:i+1}
+  const recipes=potionNames.map((name,i)=>({name,a:i,b:recipePartner(i),epic:i%5===2}));
+  const state={coins:25,flowers:{},potions:[],crystals:{},collected:new Set(),discoveredFlowers:new Set(),tab:"bag",onlyAvailable:false,player:{x:2000,y:1500},clothes:{},equipped:{},horseOwned:false,riding:false,transformation:null,mixing:null};
+  const saved=localStorage.getItem(activeSaveKey);
+  if(saved){try{const data=JSON.parse(saved);if(data.mixing&&(!Number.isInteger(data.mixing.recipeIndex)||!recipes[data.mixing.recipeIndex]||!Number.isFinite(data.mixing.startedAt)))throw new Error("The saved potion mix is not valid.");state.coins=data.coins??25;state.flowers=data.flowers||{};state.potions=data.potions||[];state.crystals=data.crystals||{};state.collected=new Set(data.collected||[]);state.discoveredFlowers=new Set(data.discoveredFlowers||Object.keys(data.flowers||{}));state.clothes=data.clothes||{};state.equipped=data.equipped||{};state.player=data.player||state.player;state.horseOwned=data.horseOwned??false;state.riding=data.riding??false;state.transformation=data.transformation||null;state.mixing=data.mixing||null;}catch(e){console.warn("Saved garden could not be loaded.",e)}}
+  const canvas=document.getElementById("world"),ctx=canvas.getContext("2d"),panel=document.getElementById("panel");
+  const layout=document.querySelector(".layout"),rightMenu=document.getElementById("right-menu"),menuToggle=document.getElementById("menu-toggle");
+  const W=21466,H=15202,keys={},movementCodes=["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","KeyW","KeyA","KeyS","KeyD"],nodes=[],decor=[],biomeZones={meadow:{x0:0,y0:0,x1:W/2,y1:H/2},snow:{x0:W/2,y0:0,x1:W,y1:H/2},sand:{x0:0,y0:H/2,x1:W/2,y1:H},mountain:{x0:W/2,y0:H/2,x1:W,y1:H}},shops=[{x:2420,y:1640,label:"Potion Cottage",icon:"🏡"},{x:970,y:930,label:"Clothes Shop",icon:"🧵"},{x:3800,y:2550,label:"Market Stall",icon:"🪙"},{x:3340,y:940,label:"Horse Stable",icon:"🐴"}];
+  const biomeInfo={meadow:{name:"Sunny Meadow",icon:"🌼",description:"Bright, friendly flowers thrive along the grassy paths."},snow:{name:"Frostfall Snowfields",icon:"❄️",description:"Hardy blooms hide among icy hills and snowdrifts."},sand:{name:"Suncup Dunes",icon:"🏜️",description:"Desert flowers grow around warm dunes and the oasis."},mountain:{name:"Skyreach Mountains",icon:"🏔️",description:"Alpine blossoms grow among high rocky peaks."}};
+  const loreObjects=[
+    {x:1710,y:850,icon:"🌳",radius:48,biome:"meadow",title:"The Listening Willow",story:"The oldest tree in Sunny Meadow grew from a seed carried by a kind spring breeze. Its leaves remember every friendly visitor. People say a quiet wish beneath its branches helps flowers grow brave and bright."},
+    {x:950,y:3060,icon:"🪨",radius:44,biome:"meadow",title:"The Pondside Story Stone",story:"Long ago, the Crystal Pond was a tiny puddle where a moonbeam landed. The moonbeam left a crystal behind, and the pond has sparkled ever since. The little ripples are the pond telling its story."},
+    {x:13750,y:1850,icon:"🔔",radius:45,biome:"snow",title:"The Frostbell Arch",story:"Snow flowers once chimed softly in the winter wind. Their music made a safe path through the snow for anyone who felt lost. If you listen carefully, the icy arch still seems to ring."},
+    {x:17300,y:4920,icon:"🌌",radius:46,biome:"snow",title:"The Aurora Lookout",story:"The colorful lights above Frostfall are called the Aurora. The first snow gardeners followed them here and discovered flowers that could bloom even in the cold. The lights always point toward home."},
+    {x:3980,y:8620,icon:"🏛️",radius:48,biome:"sand",title:"The Sun Cup Arch",story:"Desert travelers made this arch to share shade and stories. They planted Suncup flowers nearby so nobody would forget that even a hot, sandy place can be full of color and kindness."},
+    {x:1820,y:11100,icon:"💧",radius:46,biome:"sand",title:"The Quiet Oasis",story:"A gentle rain cloud rested here a very long time ago. When it floated away, it left a pool for thirsty flowers and animals. The oasis is a reminder to stop, rest, and care for one another."},
+    {x:12800,y:8860,icon:"🪨",radius:48,biome:"mountain",title:"The Cloudstep Cairn",story:"Mountain walkers stack stones here to thank the trail and help the next traveler find the way. Each stone stands for a helpful deed. Layla can add a kind thought of her own."},
+    {x:18050,y:12400,icon:"🪺",radius:46,biome:"mountain",title:"The Sky Nest",story:"High above the clouds, tiny skybirds build a nest from soft grass and fallen feathers. They carry mountain seeds from peak to peak, helping new flowers find a place to bloom."}
+  ];
+  let vw=0,vh=0,noticeTimer,celebrationTimer,transformTimer=null,mixTimer=null,mixFeedbackTimer=null,mixFeedback=null,gathering=null;
+  const rand=(seed)=>{let x=Math.sin(seed*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+  function gameSnapshot(){return {coins:state.coins,flowers:state.flowers,discoveredFlowers:[...state.discoveredFlowers],potions:state.potions,crystals:state.crystals,collected:[...state.collected],clothes:state.clothes,equipped:state.equipped,player:state.player,horseOwned:state.horseOwned,riding:state.riding,transformation:state.transformation,mixing:state.mixing}}
+  function save(){localStorage.setItem(activeSaveKey,JSON.stringify(gameSnapshot()))}
+  function restoreSnapshot(data){
+    if(!data||typeof data!=="object"||Array.isArray(data))throw new Error("The save file is not a valid game.");
+    if(!Number.isFinite(data.coins)||!Array.isArray(data.potions)||!data.player||!Number.isFinite(data.player.x)||!Number.isFinite(data.player.y))throw new Error("The save file is missing required game data.");
+    if(data.transformation&&(!data.transformation.flower||!data.transformation.crystal||!Number.isFinite(data.transformation.startedAt)))throw new Error("The saved transformation is not valid.");
+    if(data.mixing&&(!Number.isInteger(data.mixing.recipeIndex)||!recipes[data.mixing.recipeIndex]||!Number.isFinite(data.mixing.startedAt)))throw new Error("The saved potion mix is not valid.");
+    state.coins=data.coins;state.flowers=data.flowers||{};state.discoveredFlowers=new Set(data.discoveredFlowers||Object.keys(data.flowers||{}));state.potions=data.potions;state.crystals=data.crystals||{};state.collected=new Set(Array.isArray(data.collected)?data.collected:[]);state.clothes=data.clothes||{};state.equipped=data.equipped||{};state.player=data.player;state.horseOwned=data.horseOwned===true;state.riding=state.horseOwned&&data.riding===true;state.transformation=data.transformation||null;state.mixing=data.mixing||null
+  }
+  function tell(text){const n=document.getElementById("notice");n.textContent=text;n.classList.add("show");clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.classList.remove("show"),1900)}
+  function celebrate(kind,title,message,icon){const box=document.getElementById("celebration");box.className="celebration "+kind;document.getElementById("celebration-icon").textContent=icon;document.getElementById("celebration-title").textContent=title;document.getElementById("celebration-message").textContent=message;box.setAttribute("aria-hidden","false");void box.offsetWidth;box.classList.add("show");clearTimeout(celebrationTimer);celebrationTimer=setTimeout(()=>{box.classList.remove("show");box.setAttribute("aria-hidden","true")},1700)}
+  function resize(){const r=canvas.getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.floor(r.width*dpr);canvas.height=Math.floor(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);vw=r.width;vh=r.height}
+  window.addEventListener("resize",resize);resize();
+  Object.entries(biomeZones).forEach(([biome,zone],zoneIndex)=>{
+    for(let i=0;i<110;i++){const x=zone.x0+100+rand(10000+zoneIndex*1000+i)*(zone.x1-zone.x0-200),y=zone.y0+100+rand(20000+zoneIndex*1000+i)*(zone.y1-zone.y0-200);decor.push({x,y,type:i%5,size:8+rand(30000+zoneIndex*1000+i)*15,biome})}
+    for(let i=0;i<150;i++){const x=zone.x0+110+rand(40000+zoneIndex*1000+i)*(zone.x1-zone.x0-220),y=zone.y0+110+rand(50000+zoneIndex*1000+i)*(zone.y1-zone.y0-220),flower=biomeFlowerNames[biome][i%biomeFlowerNames[biome].length];nodes.push({x,y,kind:allFlowers.indexOf(flower),flower,id:biome==="meadow"?"f"+i:biome+"-f"+i,type:"flower",biome})}
+    const crystalCount=biome==="meadow"?38:24;
+    for(let i=0;i<crystalCount;i++){const x=zone.x0+120+rand(60000+zoneIndex*1000+i)*(zone.x1-zone.x0-240),y=zone.y0+120+rand(70000+zoneIndex*1000+i)*(zone.y1-zone.y0-240);nodes.push({x,y,kind:i%crystals.length,id:biome==="meadow"?"c"+i:biome+"-c"+i,type:"crystal",biome})}
+  });
+  function flowerStyle(name){
+    let biome="meadow",index=allFlowers.indexOf(name),variantIndex=variants.indexOf(name);
+    if(index<0&&variantIndex>=0)index=variantIndex;
+    if(index<0)index=0;
+    for(const [region,names] of Object.entries(biomeFlowerNames)){const found=names.indexOf(name);if(found>=0){biome=region;index=found;break}}
+    const hueStart={meadow:6,snow:176,sand:24,mountain:245}[biome],hueStep={meadow:27,snow:22,sand:19,mountain:23}[biome],defaultHue=hueStart+index*hueStep;
+    const hueHints=[[/rose|poppy|coral|berry|tulip|hibiscus|peony|ruby|blossom|cliffrose/i,350],[/sun|gold|honey|amber|saffron|ember|peach|sand|dune|heat|sunscale|suncup/i,42],[/moon|twilight|dream|lavender|violet|iris|orchid|aurora|star|comet/i,274],[/ice|snow|frost|glacier|polar|winter|chill|tundra|northwind|blue|silver|cloud|rain|dew|wind|sky|river|crystal|water/i,205],[/fern|moss|clover|jade|mint|leaf|sage|sprout|eagle|stonecrop|willow|granite|ridge|peak|summit/i,125]];
+    const hue=hueHints.find(([pattern])=>pattern.test(name))?.[1]+(index%4-1.5)*6||defaultHue;
+    const shape=/star|aster/i.test(name)?2:/bell/i.test(name)?1:/lily|iris|orchid/i.test(name)?3:index%4,petals=/daisy|aster/i.test(name)?8:shape===2?5:5+index%4;
+    return {petal:`hsl(${(hue+(variantIndex>=0?47:0)+360)%360} 74% 66%)`,center:`hsl(${(hue+38+360)%360} 88% 55%)`,leaf:biome==="snow"?"#548a80":biome==="sand"?"#68854c":biome==="mountain"?"#47775c":"#69a85e",petals,shape}
+  }
+  function flowerArtwork(name){
+    const style=flowerStyle(name),petals=Array.from({length:style.petals},(_,i)=>{const angle=i*360/style.petals;return `<ellipse cx="24" cy="15" rx="${style.shape===1?3.5:style.shape===2?3.8:5}" ry="${style.shape===2?8:style.shape===3?9:7}" transform="rotate(${angle} 24 24)" fill="${style.petal}" stroke="#724c47" stroke-width="1.5"/>`}).join("");
+    return `<span class="flower-art" title="${name}" aria-label="${name}"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 28q-4 9-3 16m2-9q-8-7-12-1 6 6 13 4m-1-3q7-8 12-3-4 7-12 6" fill="${style.leaf}" stroke="#3c7149" stroke-width="1.6" stroke-linejoin="round"/>${petals}<circle cx="24" cy="24" r="4.3" fill="${style.center}" stroke="#946938" stroke-width="1.4"/><circle cx="22.8" cy="22.6" r="1.2" fill="#fff1a7"/></svg></span>`
+  }
+  function biomeAt(x,y){return y>=H/2?(x>=W/2?"mountain":"sand"):(x>=W/2?"snow":"meadow")}
+  function drawFlower(n){
+    const style=flowerStyle(n.flower),x=n.x,y=n.y;
+    ctx.fillStyle="#4a7547";ctx.beginPath();ctx.ellipse(x,y+21,13,4,0,0,Math.PI*2);ctx.fill();
+    ctx.lineWidth=3;ctx.lineCap="round";ctx.strokeStyle="#3c7149";ctx.beginPath();ctx.moveTo(x,y+18);ctx.quadraticCurveTo(x+3,y+8,x,y+1);ctx.stroke();
+    ctx.fillStyle=style.leaf;ctx.strokeStyle="#3c7149";ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.ellipse(x-5,y+13,5,2.7,-.55,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.ellipse(x+5,y+10,5,2.7,.55,0,Math.PI*2);ctx.fill();ctx.stroke();
+    for(let p=0;p<style.petals;p++){const angle=p*Math.PI*2/style.petals;ctx.save();ctx.translate(x+Math.cos(angle)*8,y+Math.sin(angle)*8);ctx.rotate(angle);ctx.beginPath();ctx.ellipse(0,0,style.shape===1?4:style.shape===2?4:5.5,style.shape===2?8:style.shape===3?9:8,0,0,Math.PI*2);ctx.fillStyle=style.petal;ctx.fill();ctx.lineWidth=1.7;ctx.strokeStyle="#724c47";ctx.stroke();ctx.restore()}
+    ctx.beginPath();ctx.arc(x,y,4.7,0,Math.PI*2);ctx.fillStyle=style.center;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle="#946938";ctx.stroke();
+    ctx.beginPath();ctx.arc(x-1.3,y-1.5,1.3,0,Math.PI*2);ctx.fillStyle="#fff1a7";ctx.fill()
+  }
+  function drawCrystal(n,t){
+    const x=n.x,y=n.y-2,colors=["#c58af0","#62d6e0","#f18caa","#80cf9c","#78aef2","#ffc875"],c=colors[n.kind%colors.length];
+    ctx.fillStyle="#4a7547";ctx.beginPath();ctx.ellipse(x,y+25,16,5,0,0,Math.PI*2);ctx.fill();
+    ctx.save();ctx.translate(x,y);
+    ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(15,-7);ctx.lineTo(12,15);ctx.lineTo(0,23);ctx.lineTo(-13,13);ctx.lineTo(-16,-7);ctx.closePath();
+    ctx.fillStyle=c;ctx.strokeStyle="#43536b";ctx.lineWidth=2.5;ctx.lineJoin="round";ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(1,2);ctx.lineTo(-16,-7);ctx.closePath();ctx.fillStyle="#fff7db88";ctx.fill();
+    ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(15,-7);ctx.lineTo(1,2);ctx.closePath();ctx.fillStyle="#ffffff99";ctx.fill();
+    ctx.beginPath();ctx.moveTo(-16,-7);ctx.lineTo(1,2);ctx.lineTo(-13,13);ctx.closePath();ctx.fillStyle="#00000012";ctx.fill();
+    ctx.beginPath();ctx.moveTo(15,-7);ctx.lineTo(12,15);ctx.lineTo(1,2);ctx.closePath();ctx.fillStyle="#00000020";ctx.fill();
+    ctx.restore();
+    const sparkle=.45+.35*(.5+.5*Math.sin(t/370+n.kind));
+    ctx.globalAlpha=sparkle;ctx.fillStyle="#fff9db";ctx.beginPath();ctx.arc(x+19,y-17,2.5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1
+  }
+  function drawTree(d){
+    const x=d.x,y=d.y,s=d.size;
+    ctx.fillStyle="#426846";ctx.beginPath();ctx.ellipse(x+3,y+s*.72,s*1.35,s*.48,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#805c3c";ctx.strokeStyle="#4a543c";ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(x-s*.19,y-s*.08,s*.38,s*1.02,5);ctx.fill();ctx.stroke();
+    const greens=["#477d50","#5d9655","#70a658"];
+    [[-.55,-.35,.72],[.18,-.63,.88],[.69,-.28,.68],[-.13,.05,.79]].forEach((a,i)=>{const cx=x+a[0]*s,cy=y+a[1]*s,r=s*a[2];ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=greens[(i+d.type)%greens.length];ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#426846";ctx.stroke();ctx.beginPath();ctx.arc(cx-r*.28,cy-r*.32,r*.25,0,Math.PI*2);ctx.fillStyle="#b3cc75";ctx.globalAlpha=.48;ctx.fill();ctx.globalAlpha=1})
+  }
+  function drawBush(d){
+    const x=d.x,y=d.y,s=d.size;
+    ctx.fillStyle="#54814c";ctx.beginPath();ctx.ellipse(x,y+4,s*1.4,s*.62,0,0,Math.PI*2);ctx.fill();
+    [[-.65,0,.65],[0,-.3,.8],[.63,.03,.62]].forEach((a,i)=>{ctx.beginPath();ctx.arc(x+a[0]*s,y+a[1]*s,s*a[2],0,Math.PI*2);ctx.fillStyle=["#5c9853","#75ad5c","#679c50"][i];ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#416b48";ctx.stroke()})
+  }
+  function drawDecor(d){
+    if(d.type===0){drawTree(d);return}if(d.type===1){drawBush(d);return}
+    if(d.type===2){ctx.fillStyle="#56734d";ctx.beginPath();ctx.ellipse(d.x,d.y+3,d.size*1.2,d.size*.7,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(d.x-d.size,d.y+3);ctx.lineTo(d.x-d.size*.45,d.y-d.size*.65);ctx.lineTo(d.x+d.size*.35,d.y-d.size*.8);ctx.lineTo(d.x+d.size,d.y+2);ctx.quadraticCurveTo(d.x,d.y+d.size*.72,d.x-d.size,d.y+3);ctx.fillStyle="#9a9872";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#586a4e";ctx.stroke();ctx.beginPath();ctx.moveTo(d.x-d.size*.32,d.y-d.size*.42);ctx.lineTo(d.x+d.size*.24,d.y-d.size*.58);ctx.strokeStyle="#c6bd91";ctx.lineWidth=2;ctx.stroke();return}
+    if(d.type===3){for(let i=0;i<3;i++){const x=d.x+(i-1)*8,y=d.y+Math.sin(i*2)*4;ctx.strokeStyle="#4b834b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y+9);ctx.quadraticCurveTo(x-3,y,x+(i-1)*3,y-9);ctx.stroke();ctx.fillStyle=i%2?"#f1cb65":"#e99791";ctx.beginPath();ctx.arc(x+(i-1)*3,y-9,3.2,0,Math.PI*2);ctx.fill()}}else{ctx.strokeStyle="#729856";ctx.lineWidth=2;for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(d.x+i*4,d.y+5);ctx.quadraticCurveTo(d.x+i*8,d.y-2,d.x+i*10,d.y-9);ctx.stroke()}}
+  }
+  function drawLoreObject(object,t){
+    const pulse=.5+.12*Math.sin(t/500+object.x),x=object.x,y=object.y;
+    ctx.save();ctx.fillStyle="#405e46";ctx.beginPath();ctx.ellipse(x,y+17,42,12,0,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=pulse;ctx.beginPath();ctx.arc(x,y-8,38,0,Math.PI*2);ctx.fillStyle="#fff1b7";ctx.fill();ctx.globalAlpha=1;
+    ctx.beginPath();ctx.arc(x,y-8,32,0,Math.PI*2);ctx.fillStyle="#f5e7bd";ctx.strokeStyle="#756442";ctx.lineWidth=3;ctx.fill();ctx.stroke();
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="43px system-ui";ctx.fillText(object.icon,x,y-7);
+    ctx.fillStyle="#fff4d8";ctx.strokeStyle="#6a5433";ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x-29,y+27,58,18,6);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#526b49";ctx.font="900 10px system-ui";ctx.fillText("READ",x,y+36);ctx.textBaseline="alphabetic";ctx.restore()
+  }
+  function openLore(object){
+    stopMovement();gathering=null;
+    document.getElementById("lore-icon").textContent=object.icon;
+    document.getElementById("lore-place").textContent=biomeInfo[object.biome].name;
+    document.getElementById("lore-title").textContent=object.title;
+    document.getElementById("lore-story").textContent=object.story;
+    document.getElementById("lore-modal").hidden=false;
+    document.getElementById("lore-close").focus()
+  }
+  function closeLore(){document.getElementById("lore-modal").hidden=true;canvas.focus()}
+  function blockedByObject(x,y,fromX,fromY,objectX,objectY,radius){
+    const nextDistance=Math.hypot(x-objectX,y-objectY),currentDistance=Math.hypot(fromX-objectX,fromY-objectY);
+    return nextDistance<radius&&nextDistance<=currentDistance
+  }
+  function isBlocked(x,y,fromX,fromY){
+    for(const object of loreObjects){if(blockedByObject(x,y,fromX,fromY,object.x,object.y,object.radius+16))return true}
+    for(const item of decor){if(item.type===0&&blockedByObject(x,y,fromX,fromY,item.x,item.y,item.size*.3+14))return true;if(item.type===2&&blockedByObject(x,y,fromX,fromY,item.x,item.y,item.size+14))return true}
+    return false
+  }
+  function drawShop(s,index){
+    const x=s.x,y=s.y;
+    ctx.fillStyle="#405e46";ctx.beginPath();ctx.ellipse(x,y+49,91,20,0,0,Math.PI*2);ctx.fill();
+    const roof=["#bf664e","#528b88","#d09148","#a94f43"][index],wall=["#ecd29c","#d7bd85","#c99054","#e0bd82"][index];
+    ctx.fillStyle=wall;ctx.strokeStyle="#564d3d";ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(x-54,y-12,108,67,9);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x-69,y-7);ctx.lineTo(x-4,y-56);ctx.quadraticCurveTo(x,y-61,x+5,y-56);ctx.lineTo(x+69,y-7);ctx.closePath();ctx.fillStyle=roof;ctx.fill();ctx.strokeStyle="#564d3d";ctx.lineWidth=4;ctx.stroke();
+    ctx.strokeStyle="#f0c58c";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-55,y-5);ctx.lineTo(x+55,y-5);ctx.stroke();
+    ctx.fillStyle="#79aeb0";ctx.strokeStyle="#554d3e";ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(x-42,y+5,23,21,5);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(x-30.5,y+5);ctx.lineTo(x-30.5,y+26);ctx.moveTo(x-42,y+15);ctx.lineTo(x-19,y+15);ctx.stroke();
+    ctx.fillStyle="#a56f48";ctx.beginPath();ctx.roundRect(x+8,y+14,29,41,[8,8,2,2]);ctx.fill();ctx.strokeStyle="#554d3e";ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle="#efcb68";ctx.beginPath();ctx.arc(x+29,y+36,2,0,Math.PI*2);ctx.fill();
+    if(index===3){ctx.font="27px sans-serif";ctx.textAlign="center";ctx.fillText("🐴",x+1,y+37);ctx.strokeStyle="#805c3c";ctx.lineWidth=5;for(let side of [-1,1]){ctx.beginPath();ctx.moveTo(x+side*75,y+28);ctx.lineTo(x+side*113,y+28);ctx.moveTo(x+side*75,y+47);ctx.lineTo(x+side*113,y+47);ctx.stroke();for(let post=0;post<2;post++){ctx.beginPath();ctx.moveTo(x+side*(82+post*28),y+18);ctx.lineTo(x+side*(82+post*28),y+58);ctx.stroke()}}}
+    ctx.fillStyle="#fff1c8";ctx.strokeStyle="#6a5433";ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(x-63,y-76,126,24,8);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#405c45";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 12px system-ui";ctx.fillText(s.label,x,y-64);
+    ctx.textBaseline="alphabetic"
+  }
+  function drawHorse(){
+    const x=state.player.x,y=state.player.y;
+    ctx.fillStyle="#3c5a40";ctx.beginPath();ctx.ellipse(x,y+21,37,9,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#594335";ctx.lineWidth=6;ctx.lineCap="round";
+    for(let side of [-1,1]){ctx.beginPath();ctx.moveTo(x+side*18,y+3);ctx.lineTo(x+side*20,y+26);ctx.stroke();ctx.beginPath();ctx.moveTo(x+side*4,y+5);ctx.lineTo(x+side*3,y+26);ctx.stroke()}
+    ctx.fillStyle="#a96c45";ctx.strokeStyle="#563f34";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,y-2,30,17,-.05,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x+15,y-11);ctx.quadraticCurveTo(x+25,y-24,x+26,y-36);ctx.lineTo(x+40,y-35);ctx.quadraticCurveTo(x+44,y-23,x+35,y-13);ctx.lineTo(x+26,y-1);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle="#684237";ctx.beginPath();ctx.moveTo(x+25,y-37);ctx.lineTo(x+23,y-47);ctx.lineTo(x+30,y-39);ctx.lineTo(x+36,y-48);ctx.lineTo(x+37,y-36);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle="#493830";ctx.beginPath();ctx.arc(x+36,y-29,2.1,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#664535";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x-25,y-5);ctx.quadraticCurveTo(x-42,y-16,x-39,y-29);ctx.stroke();
+    ctx.fillStyle="#805343";ctx.strokeStyle="#553c34";ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x-18,y-18,34,8,4);ctx.fill();ctx.stroke();
+    ctx.strokeStyle="#e0b967";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-13,y-17);ctx.lineTo(x-13,y-11);ctx.moveTo(x+10,y-17);ctx.lineTo(x+10,y-11);ctx.stroke();
+    ctx.strokeStyle="#dfbd79";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+32,y-29);ctx.quadraticCurveTo(x+17,y-25,x+9,y-20);ctx.stroke()
+  }
+  function drawPlayer(riding=false,t=performance.now()){
+    const x=state.player.x,y=state.player.y-(riding?25:0);
+    ctx.fillStyle="#385b43";ctx.beginPath();ctx.ellipse(x,y+25,19,7,0,0,Math.PI*2);ctx.fill();
+    // Boots and trousers
+    ctx.fillStyle="#644c3f";ctx.strokeStyle="#403c36";ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(x-12,y+10,10,17,4);ctx.fill();ctx.stroke();ctx.beginPath();ctx.roundRect(x+3,y+10,10,17,4);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#e2bb73";ctx.beginPath();ctx.ellipse(x-7,y+27,8,4,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(x+8,y+27,8,4,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    // Leaf-shaped traveling cloak
+    ctx.fillStyle="#4b9b87";ctx.strokeStyle="#345345";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-13,y-7);ctx.quadraticCurveTo(x-26,y+2,x-21,y+19);ctx.quadraticCurveTo(x,y+26,x+20,y+17);ctx.quadraticCurveTo(x+18,y+2,x+10,y-8);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.strokeStyle="#d5bd71";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-13,y+4);ctx.quadraticCurveTo(x,y+12,x+16,y+3);ctx.stroke();
+    const gatheringNode=gathering&&nodes.find(node=>node.id===gathering.id),mixing=Boolean(state.transformation||state.mixing);
+    function drawArm(points){
+      ctx.lineCap="round";ctx.lineJoin="round";
+      ctx.beginPath();ctx.moveTo(points[0],points[1]);ctx.quadraticCurveTo(points[2],points[3],points[4],points[5]);ctx.strokeStyle="#345345";ctx.lineWidth=8;ctx.stroke();
+      ctx.beginPath();ctx.moveTo(points[0],points[1]);ctx.quadraticCurveTo(points[2],points[3],points[4],points[5]);ctx.strokeStyle="#4b9b87";ctx.lineWidth=5;ctx.stroke();
+      ctx.beginPath();ctx.arc(points[4],points[5],4,0,Math.PI*2);ctx.fillStyle="#edc48b";ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle="#493e3b";ctx.stroke()
+    }
+    if(gatheringNode){
+      const dx=gatheringNode.x-x,dy=gatheringNode.y-state.player.y,length=Math.max(1,Math.hypot(dx,dy)),vx=dx/length,vy=dy/length,side=dx<0?-1:1,bob=Math.sin(t/85)*2;
+      drawArm([x+side*10,y-1,x+side*17+vx*3,y+3+vy*4,x+side*18+vx*13,y+6+vy*10+bob]);
+      drawArm([x-side*10,y,x-side*17,y+5,x-side*15,y+12-bob*.35])
+    }else if(mixing){
+      const bob=Math.sin(t/100)*2.5;
+      drawArm([x-9,y-1,x-17,y+4,x-7,y+13+bob]);
+      drawArm([x+9,y-1,x+17,y+4,x+7,y+13-bob]);
+      ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="17px system-ui";ctx.fillText("🧪",x,y+15);ctx.textBaseline="alphabetic"
+    }
+    ctx.fillStyle="#edc48b";ctx.strokeStyle="#493e3b";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y-12,12,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#a95e43";ctx.beginPath();ctx.arc(x-2,y-17,12,Math.PI,Math.PI*2);ctx.lineTo(x+11,y-6);ctx.quadraticCurveTo(x+2,y-8,x-9,y-7);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle="#35463b";ctx.beginPath();ctx.arc(x-4,y-11,1.6,0,Math.PI*2);ctx.arc(x+4,y-11,1.6,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#a45143";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y-8,3.5,.15,Math.PI-.15);ctx.stroke();
+    const hat=state.equipped.Hat||"";
+    const hatColor=hat.includes("Moon")||hat.includes("Twilight")?"#7957a5":hat.includes("Golden")||hat.includes("Sunshine")?"#d39b39":hat.includes("Bluebell")||hat.includes("Sky")?"#4a83b1":"#588151";
+    ctx.fillStyle=hatColor;ctx.strokeStyle="#403b47";ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x-15,y-20);ctx.quadraticCurveTo(x-12,y-39,x-3,y-44);ctx.quadraticCurveTo(x+3,y-36,x+8,y-22);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.ellipse(x-3,y-20,19,4.5,-.05,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#f8d678";ctx.beginPath();ctx.arc(x-3,y-28,2.5,0,Math.PI*2);ctx.fill();
+    const scarf=state.equipped.Scarf;if(scarf){ctx.fillStyle=scarf.includes("Star")||scarf.includes("Golden")?"#e8b44e":"#d66e73";ctx.strokeStyle="#59454a";ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x-10,y-2,20,6,3);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(x+7,y+1);ctx.lineTo(x+12,y+12);ctx.lineTo(x+5,y+11);ctx.fill();ctx.stroke()}
+    ctx.textAlign="center";ctx.font="bold 12px system-ui";ctx.lineWidth=3;ctx.strokeStyle="#38533e";ctx.strokeText("Layla",x,y-51);ctx.fillStyle="#fff3cd";ctx.fillText("Layla",x,y-51)
+  }
+  function drawBiomeGround(){
+    const palette={meadow:["#8fb768","#a9c97d","#c0cf8b"],snow:["#9ebec5","#d1e0df","#edf0e3"],sand:["#d0a95f","#e1c47b","#f0d794"],mountain:["#718982","#91a49a","#acb6a2"]};
+    Object.entries(biomeZones).forEach(([biome,zone],zoneIndex)=>{
+      const colors=palette[biome],ground=ctx.createLinearGradient(0,zone.y0,0,zone.y1);ground.addColorStop(0,colors[0]);ground.addColorStop(.55,colors[1]);ground.addColorStop(1,colors[2]);ctx.fillStyle=ground;ctx.fillRect(zone.x0,zone.y0,zone.x1-zone.x0,zone.y1-zone.y0);
+      for(let i=0;i<22;i++){const x=zone.x0+rand(80000+zoneIndex*100+i)*(zone.x1-zone.x0),y=zone.y0+rand(81000+zoneIndex*100+i)*(zone.y1-zone.y0);ctx.beginPath();ctx.ellipse(x,y,150+rand(82000+i)*220,80+rand(83000+i)*110,rand(84000+i)*3,0,Math.PI*2);ctx.fillStyle=colors[i%2?1:0]+"55";ctx.fill()}
+      if(biome==="sand"){for(let i=0;i<12;i++){const x=zone.x0+i*(zone.x1-zone.x0)/10,y=zone.y0+rand(85000+i)*(zone.y1-zone.y0);ctx.beginPath();ctx.ellipse(x,y,420,115,rand(86000+i)*.2,0,Math.PI*2);ctx.fillStyle=i%2?"#f1d99666":"#b98d4a36";ctx.fill()}}
+      if(biome==="mountain"){for(let i=0;i<10;i++){const x=zone.x0+i*(zone.x1-zone.x0)/8,y=zone.y0+rand(87000+i)*(zone.y1-zone.y0),height=250+rand(88000+i)*500;ctx.beginPath();ctx.moveTo(x-360,y+height*.48);ctx.lineTo(x,y-height*.52);ctx.lineTo(x+390,y+height*.48);ctx.closePath();ctx.fillStyle=i%2?"#526d6a55":"#d4d7c266";ctx.fill();ctx.beginPath();ctx.moveTo(x-100,y-height*.24);ctx.lineTo(x,y-height*.52);ctx.lineTo(x+115,y-height*.22);ctx.closePath();ctx.fillStyle="#f1eee0a6";ctx.fill()}}
+      if(biome==="snow"){ctx.fillStyle="#f3f5e866";for(let i=0;i<22;i++){const x=zone.x0+rand(89000+i)*(zone.x1-zone.x0),y=zone.y0+rand(90000+i)*(zone.y1-zone.y0);ctx.beginPath();ctx.ellipse(x,y,90+rand(91000+i)*120,45,rand(92000+i),0,Math.PI*2);ctx.fill()}}
+    });
+    ctx.strokeStyle="#516c5266";ctx.lineWidth=18;ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+    const labels=[["🌼 SUNNY MEADOW",W*.25,H*.5-170,"#426343"],["❄️ FROSTFALL SNOWFIELDS",W*.75,H*.5-170,"#496b77"],["🏜️ SUNCUP DUNES",W*.25,H*.5+230,"#88632e"],["🏔️ SKYREACH MOUNTAINS",W*.75,H*.5+230,"#405f5b"]];
+    labels.forEach(([text,x,y,color])=>{ctx.textAlign="center";ctx.font="900 42px system-ui";ctx.lineWidth=7;ctx.strokeStyle="#fff5ddaa";ctx.strokeText(text,x,y);ctx.fillStyle=color;ctx.fillText(text,x,y)})
+  }
+  function drawTrail(path){
+    [[ "#596c4d",105],["#cbb885",87],["#e2d09e",74]].forEach(([color,width])=>{ctx.beginPath();path();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke()})
+  }
+  function drawGatheringBar(t){
+    if(!gathering)return;
+    const node=nodes.find(n=>n.id===gathering.id);
+    if(!node||state.collected.has(node.id)){gathering=null;return}
+    const progress=Math.min(1,(t-gathering.started)/1000),label=node.type==="flower"?node.flower:crystals[node.kind];
+    if(progress>=1){
+      state.collected.add(node.id);gathering=null;
+      if(node.type==="flower"){const name=node.flower;state.flowers[name]=(state.flowers[name]||0)+1;state.discoveredFlowers.add(name);tell("Picked a "+name+"! 🌸")}
+      else{const name=crystals[node.kind];state.crystals[name]=(state.crystals[name]||0)+1;tell("Found a "+name+"! 💎")}
+      update();return
+    }
+    const x=node.x,y=node.y-39,w=76,h=11;
+    ctx.save();ctx.fillStyle="#344b3b";ctx.strokeStyle="#fff4d8";ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x-w/2-2,y-2,w+4,h+4,6);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#d4c59c";ctx.beginPath();ctx.roundRect(x-w/2,y,w,h,4);ctx.fill();
+    if(progress>0){ctx.fillStyle="#9fdf68";ctx.beginPath();ctx.roundRect(x-w/2,y,w*progress,h,4);ctx.fill()}
+    ctx.textAlign="center";ctx.font="bold 11px system-ui";ctx.lineWidth=3;ctx.strokeStyle="#344b3b";ctx.strokeText("Gathering "+label+"...",x,y-7);ctx.fillStyle="#fff7df";ctx.fillText("Gathering "+label+"...",x,y-7);ctx.restore()
+  }
+  function draw(t){
+    const sx=Math.max(0,Math.min(W-vw,state.player.x-vw/2)),sy=Math.max(0,Math.min(H-vh,state.player.y-vh/2));
+    ctx.clearRect(0,0,vw,vh);ctx.save();ctx.translate(-sx,-sy);
+    drawBiomeGround();
+    drawTrail(()=>{ctx.moveTo(-60,800);ctx.bezierCurveTo(900,600,850,1800,1900,1500);ctx.bezierCurveTo(2700,1250,2800,2100,3600,1770);ctx.bezierCurveTo(4200,1500,4400,2400,4900,2200);ctx.bezierCurveTo(6800,2500,8700,2200,10800,1800);ctx.bezierCurveTo(12400,1500,13700,2100,15100,1800)});
+    drawTrail(()=>{ctx.moveTo(2600,2500);ctx.bezierCurveTo(3000,3800,2400,5200,3100,7300);ctx.bezierCurveTo(3500,8500,4500,9600,4800,11300)});
+    drawTrail(()=>{ctx.moveTo(7200,4700);ctx.bezierCurveTo(8500,5500,9600,6500,10800,7700);ctx.bezierCurveTo(12100,9000,13900,9300,15700,10400)});
+    ctx.beginPath();ctx.ellipse(1450,2650,355,190,-.25,0,Math.PI*2);ctx.fillStyle="#547c60";ctx.fill();
+    ctx.beginPath();ctx.ellipse(1450,2643,340,175,-.25,0,Math.PI*2);const water=ctx.createLinearGradient(1200,2510,1700,2780);water.addColorStop(0,"#87cfc3");water.addColorStop(.55,"#61aaa7");water.addColorStop(1,"#528e91");ctx.fillStyle=water;ctx.fill();ctx.lineWidth=7;ctx.strokeStyle="#b2dbc2";ctx.stroke();
+    ctx.strokeStyle="#d2eee0";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(1400,2620,90,25,-.25,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.ellipse(1540,2692,55,14,-.25,0,Math.PI*2);ctx.stroke();
+    decor.forEach(d=>{if(d.x>sx-70&&d.x<sx+vw+70&&d.y>sy-70&&d.y<sy+vh+70)drawDecor(d)});
+    loreObjects.forEach(object=>{if(object.x>sx-80&&object.x<sx+vw+80&&object.y>sy-80&&object.y<sy+vh+80)drawLoreObject(object,t)});
+    shops.forEach(s=>{if(s.x>sx-150&&s.x<sx+vw+150&&s.y>sy-150&&s.y<sy+vh+150)drawShop(s,shops.indexOf(s))});
+    nodes.forEach(n=>{if(state.collected.has(n.id)||n.x<sx-50||n.x>sx+vw+50||n.y<sy-50||n.y>sy+vh+50)return;if(n.type==="crystal")drawCrystal(n,t);else drawFlower(n)});
+    drawGatheringBar(t);
+    if(state.riding&&state.horseOwned)drawHorse();
+    drawPlayer(state.riding&&state.horseOwned,t);
+    ctx.restore();
+    const near=shops.find(s=>Math.hypot(s.x-state.player.x,s.y-state.player.y)<170),storyNear=loreObjects.find(object=>Math.hypot(object.x-state.player.x,object.y-state.player.y)<155),biome=biomeAt(state.player.x,state.player.y);
+    document.getElementById("location").textContent=near?"📍 "+near.label:storyNear?"📖 "+storyNear.title:biome==="meadow"&&Math.hypot(1450-state.player.x,2650-state.player.y)<450?"🌊 Crystal Pond":biomeInfo[biome].icon+" "+biomeInfo[biome].name;
+    requestAnimationFrame(draw)
+  }
+  function flowerEmoji(name){return flowerArtwork(typeof name==="number"?allFlowers[name]:name)}
+  function stopMovement(){movementCodes.forEach(code=>keys[code]=false)}
+  function move(){
+    let dx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),dy=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);
+    if(dx||dy){let l=Math.hypot(dx,dy),speed=state.riding&&state.horseOwned?3.3:1.65,oldX=state.player.x,oldY=state.player.y,nextX=Math.max(35,Math.min(W-35,oldX+dx/l*speed)),nextY=Math.max(35,Math.min(H-35,oldY+dy/l*speed));if(!isBlocked(nextX,oldY,oldX,oldY))state.player.x=nextX;if(!isBlocked(state.player.x,nextY,state.player.x,oldY))state.player.y=nextY;if(gathering){gathering=null;tell("Gathering paused. Stay still and click the item again.")}}
+    requestAnimationFrame(move)
+  }
+  canvas.addEventListener("click",e=>{
+    const rect=canvas.getBoundingClientRect(),sx=Math.max(0,Math.min(W-vw,state.player.x-vw/2)),sy=Math.max(0,Math.min(H-vh,state.player.y-vh/2));
+    const x=(e.clientX-rect.left)*vw/rect.width+sx,y=(e.clientY-rect.top)*vh/rect.height+sy;
+    const story=loreObjects.map(object=>({object,distance:Math.hypot(object.x-x,object.y-y)})).filter(item=>item.distance<48).sort((a,b)=>a.distance-b.distance)[0];
+    if(story){if(Math.hypot(story.object.x-state.player.x,story.object.y-state.player.y)>170){tell("Walk closer to the story landmark to read about it.");return}openLore(story.object);return}
+    const target=nodes.filter(n=>!state.collected.has(n.id)).map(n=>({node:n,distance:Math.hypot(n.x-x,n.y-y)})).filter(item=>item.distance<30).sort((a,b)=>a.distance-b.distance)[0];
+    if(!target){gathering=null;return}
+    if(Math.hypot(target.node.x-state.player.x,target.node.y-state.player.y)>125){gathering=null;tell("Walk a little closer before gathering this item.");return}
+    gathering={id:target.node.id,started:performance.now()};
+    tell("Gathering... Layla will pick this up in 1 second!")
+  });
+  window.addEventListener("keydown",e=>{if(!document.getElementById("lore-modal").hidden){if(e.key==="Escape")closeLore();return}if(e.target instanceof Element&&e.target.closest("input,select,textarea,[contenteditable=true]"))return;if(movementCodes.includes(e.code)){e.preventDefault();keys[e.code]=true}else if(e.code==="Space"){e.preventDefault()}});
+  window.addEventListener("keyup",e=>{if(movementCodes.includes(e.code)){e.preventDefault();keys[e.code]=false}});
+  window.addEventListener("blur",stopMovement);
+  window.addEventListener("pagehide",stopMovement);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopMovement()});
+  window.addEventListener("pointerdown",stopMovement);
+  function countPotions(){return state.potions.reduce((n,p)=>n+p.qty,0)}
+  function updateHeader(){document.getElementById("coins").textContent=state.coins;document.getElementById("potion-total").textContent=countPotions()}
+  function flowerOptions(index){return [allFlowers[index],index<variants.length?variants[index]:null].filter(n=>n&&(state.flowers[n]||0)>0)}
+  function flowerCount(index){return flowerOptions(index).reduce((total,name)=>total+state.flowers[name],0)}
+  function hasIngredients(r){const optsA=flowerOptions(r.a),optsB=flowerOptions(r.b);if(r.a!==r.b)return optsA.length>0&&optsB.length>0;return optsA.reduce((n,name)=>n+state.flowers[name],0)>=2}
+  function takeFlower(index){const name=flowerOptions(index)[0];if(name)state.flowers[name]--}
+  function recipeList(){const available=recipes.filter(hasIngredients),shown=state.onlyAvailable?available:recipes;return shown.length?shown.map(r=>{const i=recipes.indexOf(r),a=flowerCount(r.a),b=flowerCount(r.b);return `<div class="recipe"><div><strong>${r.name}</strong><small>${flowerEmoji(allFlowers[r.a])} ${a} + ${flowerEmoji(allFlowers[r.b])} ${b}${r.epic?" · ✨ Epic chance":""}</small></div><button class="make" data-craft="${i}" ${state.transformation||state.mixing?"disabled":""}>Mix</button></div>`}).join(""):`<div class="empty">No recipes are ready yet. Gather the flowers shown in the recipes to start mixing! 🌼</div>`}
+  function transformProgress(){return state.transformation?Math.min(1,Math.max(0,(Date.now()-state.transformation.startedAt)/5000)):0}
+  function potionMixProgress(){return state.mixing?Math.min(1,Math.max(0,(Date.now()-state.mixing.startedAt)/3000)):0}
+  function stopPotionMixTimer(){if(mixTimer!==null){clearInterval(mixTimer);mixTimer=null}}
+  function finishPotionMix(){
+    const work=state.mixing;if(!work)return;
+    const recipe=recipes[work.recipeIndex];
+    if(!recipe){console.error("The saved potion mix refers to a missing recipe.");state.mixing=null;stopPotionMixTimer();tell("This potion mix could not finish.");update();return}
+    const success=Math.random()>=.1;
+    state.mixing=null;stopPotionMixTimer();mixFeedback={success,name:recipe.name};
+    if(success){
+      const epic=recipe.epic&&Math.random()<.08,existing=state.potions.find(potion=>potion.name===recipe.name&&potion.epic===epic);
+      if(existing)existing.qty++;else state.potions.push({name:recipe.name,epic,qty:1});
+      celebrate("potion",epic?"Epic potion!":"Potion mixed!",recipe.name,epic?"🟣":"🧪")
+    }else tell("Oh no! The mix fizzled. The flowers were used up. 💨");
+    update();clearTimeout(mixFeedbackTimer);mixFeedbackTimer=setTimeout(()=>{mixFeedback=null;mixFeedbackTimer=null;update()},2300)
+  }
+  function updatePotionMixProgress(){
+    if(!state.mixing){stopPotionMixTimer();return}
+    const percent=Math.floor(potionMixProgress()*100),bar=document.getElementById("potion-mix-progress"),fill=document.getElementById("potion-mix-progress-fill"),status=document.getElementById("potion-mix-status"),recipe=recipes[state.mixing.recipeIndex];
+    if(bar){bar.setAttribute("aria-valuenow",String(percent));if(fill)fill.style.width=percent+"%"}
+    if(status&&recipe)status.textContent="Mixing "+recipe.name+"... "+Math.ceil(Math.max(0,3000-(Date.now()-state.mixing.startedAt))/1000)+" seconds left";
+    if(percent>=100)finishPotionMix()
+  }
+  function startPotionMix(index){
+    if(state.mixing||state.transformation)return;
+    const recipe=recipes[index];if(!recipe){tell("That recipe is not available.");return}
+    if(!hasIngredients(recipe)){tell("You need both flowers to mix this potion.");return}
+    clearTimeout(mixFeedbackTimer);mixFeedbackTimer=null;mixFeedback=null;
+    takeFlower(recipe.a);takeFlower(recipe.b);state.mixing={recipeIndex:index,startedAt:Date.now()};
+    update();tell("Mixing started! It takes 3 seconds. Keep your fingers crossed!");mixTimer=setInterval(updatePotionMixProgress,50);updatePotionMixProgress()
+  }
+  function resumePotionMix(){
+    stopPotionMixTimer();if(!state.mixing)return;
+    if(!Number.isInteger(state.mixing.recipeIndex)||!recipes[state.mixing.recipeIndex]||!Number.isFinite(state.mixing.startedAt)){console.error("The saved potion mix could not be resumed.");state.mixing=null;tell("The saved potion mix could not be resumed.");update();return}
+    mixTimer=setInterval(updatePotionMixProgress,50);updatePotionMixProgress()
+  }
+  function stopTransformationTimer(){if(transformTimer!==null){clearInterval(transformTimer);transformTimer=null}}
+  function finishTransformation(){
+    const work=state.transformation;if(!work)return;
+    const flowerIndex=allFlowers.indexOf(work.flower),crystalIndex=crystals.indexOf(work.crystal);
+    if((state.flowers[work.flower]||0)<1||(state.crystals[work.crystal]||0)<1||flowerIndex<0&&variants.indexOf(work.flower)<0||crystalIndex<0){console.error("The flower transformation lost one of its ingredients.");state.transformation=null;stopTransformationTimer();tell("Transformation could not finish because an ingredient is missing.");update();return}
+    const sourceIndex=flowerIndex<0?variants.indexOf(work.flower)%30:flowerIndex%30,variant=variants[(sourceIndex+crystalIndex*2)%20];
+    state.flowers[work.flower]--;state.crystals[work.crystal]--;state.flowers[variant]=(state.flowers[variant]||0)+1;state.discoveredFlowers.add(variant);state.transformation=null;stopTransformationTimer();celebrate("potion","Flower transformed!",variant,"✨");update()
+  }
+  function updateTransformationProgress(){
+    if(!state.transformation){stopTransformationTimer();return}
+    const percent=Math.floor(transformProgress()*100),bar=document.getElementById("transform-progress-fill"),progress=document.getElementById("transform-progress"),status=document.getElementById("transform-status");
+    if(bar)bar.style.width=percent+"%";if(progress)progress.setAttribute("aria-valuenow",String(percent));
+    if(status)status.textContent="Transforming "+state.transformation.flower+"... "+Math.ceil(Math.max(0,5000-(Date.now()-state.transformation.startedAt))/1000)+" seconds left";
+    if(percent>=100)finishTransformation()
+  }
+  function resumeTransformation(){stopTransformationTimer();if(state.transformation){transformTimer=setInterval(updateTransformationProgress,50);updateTransformationProgress()}}
+  function startTransformation(flower,crystal){if(state.transformation||state.mixing)return;state.transformation={flower,crystal,startedAt:Date.now()};update();tell("Transformation started! Your flower will be ready in 5 seconds.");resumeTransformation()}
+  function renderBag(){let f=Object.entries(state.flowers).filter(([,n])=>n>0),c=Object.entries(state.crystals).filter(([,n])=>n>0),p=state.potions.filter(x=>x.qty>0),progress=transformProgress(),mixPercent=Math.floor(potionMixProgress()*100),mixRecipe=state.mixing&&recipes[state.mixing.recipeIndex];
+    return `<h2>🎒 Layla's Bag</h2><p class="sub">Gather flowers and sparkly crystals as you wander. Try mixing two flowers into a potion!</p>${mixRecipe?`<div class="card"><strong>🧪 Mixing ${mixRecipe.name}</strong><div class="mix-progress" id="potion-mix-progress" role="progressbar" aria-label="Potion mixing progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${mixPercent}"><div class="mix-progress-fill" id="potion-mix-progress-fill" style="width:${mixPercent}%"></div></div><p class="mix-status" id="potion-mix-status">Mixing... ${Math.ceil(Math.max(0,3000-(Date.now()-state.mixing.startedAt))/1000)} seconds left</p></div>`:mixFeedback?`<div class="card"><strong>${mixFeedback.success?"🧪 Mix complete!":"💨 Mix fizzled!"}</strong><div class="mix-progress" role="progressbar" aria-label="Potion mixing result" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div class="mix-progress-fill ${mixFeedback.success?"":"failed"}" style="width:100%"></div></div><p class="mix-status ${mixFeedback.success?"":"failed"}">${mixFeedback.success?mixFeedback.name+" was brewed successfully!":"The mix failed. The flowers were used up."}</p></div>`:""}
+    <div class="section-title">Flowers (${f.reduce((s,x)=>s+x[1],0)})</div>${f.length?`<div class="inventory">${f.map(([n,v])=>`<div class="item"><span class="dot">${flowerEmoji(n)}</span><span class="name">${n}</span><span class="count">×${v}</span></div>`).join("")}</div>`:`<div class="empty">The garden is full of flowers. Walk close to one to pick it! 🌷</div>`}
+    <div class="section-title">Crystals (${c.reduce((s,x)=>s+x[1],0)})</div>${c.length?`<div class="inventory">${c.map(([n,v])=>`<div class="item"><span class="dot">💎</span><span class="name">${n}</span><span class="count">×${v}</span></div>`).join("")}</div>`:`<div class="empty">Look for shiny crystals around the garden. 💎</div>`}
+    <div class="section-title">Crystal Flower Magic</div><p class="sub">Use a crystal on a flower to discover one of 20 special crystal flowers. Transformation takes 5 seconds.</p>${f.length&&c.length?`<div class="cards"><div class="card"><select id="infuse-flower" aria-label="Choose flower" ${state.transformation||state.mixing?"disabled":""}>${f.map(([n])=>`<option value="${n}">${n}</option>`).join("")}</select> <select id="infuse-crystal" aria-label="Choose crystal" ${state.transformation||state.mixing?"disabled":""}>${c.map(([n])=>`<option value="${n}">${n}</option>`).join("")}</select><button class="action" id="infuse" ${state.transformation||state.mixing?"disabled":""}>✨ Transform</button>${state.transformation?`<div class="transform-progress" id="transform-progress" role="progressbar" aria-label="Flower transformation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(progress*100)}"><div class="transform-progress-fill" id="transform-progress-fill" style="width:${Math.floor(progress*100)}%"></div></div><p class="transform-status" id="transform-status">Transforming ${state.transformation.flower}... ${Math.ceil(Math.max(0,5000-(Date.now()-state.transformation.startedAt))/1000)} seconds left</p>`:""}</div></div>`:""}
+    <div class="section-title">Potion Recipes (${recipes.length})</div><p class="sub">Mixing takes 3 seconds. There is a 10% chance the mix will fail, and the flowers are used up either way. Crystal flowers can stand in for their original kind. Some special recipes may also make a purple Epic potion!</p><label class="filter-toggle"><input id="available-only" type="checkbox" ${state.onlyAvailable?"checked":""}> Show only available to mix <span class="ready-count">${recipes.filter(hasIngredients).length} ready</span></label>${recipeList()}
+    <div class="section-title">Potions</div>${p.length?`<div class="cards">${p.map(x=>`<div class="item"><span class="dot">${x.epic?"🟣":"🧪"}</span><span class="name">${x.name}${x.epic?" (Epic)":""}</span><span class="count">×${x.qty}</span></div>`).join("")}</div>`:`<div class="empty">Your potion shelf is waiting for its first brew. 🧪</div>`}`
+  }
+  function renderLibrary(){
+    const discoveredCount=allFlowers.filter(name=>state.discoveredFlowers.has(name)).length,variantCount=variants.filter(name=>state.discoveredFlowers.has(name)).length;
+    const sections=Object.entries(biomeFlowerNames).map(([biome,names])=>`<div class="section-title">${biomeInfo[biome].icon} ${biomeInfo[biome].name} (${names.filter(name=>state.discoveredFlowers.has(name)).length}/${names.length})</div><div class="library-group"><p class="sub">${biomeInfo[biome].description}</p><div class="library-grid">${names.map(name=>`<div class="library-entry ${state.discoveredFlowers.has(name)?"":"undiscovered"}">${flowerEmoji(name)}<span class="name">${name}</span></div>`).join("")}</div></div>`).join("");
+    const crystalEntries=variants.map((name,index)=>`<div class="library-entry ${state.discoveredFlowers.has(name)?"":"undiscovered"}">${flowerEmoji(name)}<span class="name">${name}</span></div>`).join("");
+    return `<h2>📖 Flower Library</h2><p class="sub">A field guide to all 75 garden flowers. Gather a flower to record it here, and use crystals to discover 20 special transformed blooms. Each flower keeps its own colors and petal pattern in the world and your bag.</p><div class="section-title">Collection progress</div><div class="empty">🌷 Garden flowers: ${discoveredCount}/75 · ✨ Crystal flowers: ${variantCount}/20</div>${sections}<div class="section-title">✨ Crystal Flowers (${variantCount}/20)</div><div class="library-group"><p class="sub">Transform a gathered flower with a crystal in your bag to discover these rare garden forms.</p><div class="library-grid">${crystalEntries}</div></div>`
+  }
+  function renderMarket(){let p=state.potions.map((potion,index)=>({potion,index})).filter(({potion})=>potion.qty>0);return `<h2>🪙 Potion Market</h2><p class="sub">Sell your lovely potions for coins. Epic purple potions are worth a little more!</p><div class="section-title">Your potions</div>${p.length?`<div class="cards">${p.map(({potion,index})=>`<div class="card"><div class="cardhead"><span>${potion.epic?"🟣":"🧪"} ${potion.name}</span><span class="rarity ${potion.epic?"epic":"common"}">${potion.epic?"EPIC":"COMMON"}</span></div><p>In your bag: ${potion.qty} · ${potion.epic?30:10} coins each</p><div class="card-actions"><button class="action" data-sell="${index}">Sell one · 🪙 ${potion.epic?30:10}</button><button class="action soft" data-sellall="${index}">Sell all</button></div></div>`).join("")}</div>`:`<div class="empty">Brew a potion first, then bring it to the market stall! 🏪</div>`}<div class="section-title">How to earn</div><div class="empty">Mix Common potions for 10 coins each or Epic potions for 30 coins each.</div>`}
+  function clothingArt(slot,rarityIndex){
+    const main=["#79a95d","#5c9ad0","#a46cba","#d99b42"][rarityIndex],shade=["#4e7544","#3c6b9b","#75498b","#a66a2b"][rarityIndex],gold="#f6d878",outline="#514a40";
+    const shapes={
+      Hat:`<path d="M36 53 40 31Q45 21 56 18q11 6 16 15l4 20Z" fill="${main}"/><path d="M32 51Q55 45 80 51q3 2 0 7-22 8-47 0-5-3-1-7Z" fill="${shade}"/>`,
+      Scarf:`<path d="M34 22Q54 31 74 21l-5 15Q62 44 61 53l12 15-12 8-15-19 4-16Q36 38 34 22Z" fill="${main}"/><path d="M37 28q17 8 34 0" fill="none" stroke="${gold}" stroke-width="4"/>`,
+      Coat:`<path d="m41 20 15-6 15 7 11 14-9 9-5-7 3 32H34l3-32-5 7-9-9 12-14Z" fill="${main}"/><path d="m46 19 10 14 10-13-7 35-6-4-6 4Z" fill="${shade}"/><path d="M56 34v34" fill="none" stroke="${gold}" stroke-width="3"/>`,
+      Gloves:`<path d="M32 31q0-5 5-5t5 5v8-19q0-5 5-5t5 5v18-22q0-5 5-5t5 5v23-18q0-5 5-5t5 5v24q0 12-12 17l-13-3q-10-4-10-14Z" fill="${main}"/><path d="M69 34q0-5 5-5t5 5v8-15q0-5 5-5t5 5v17q0 13-11 19l-10-5q-7-5-7-13Z" fill="${shade}"/>`,
+      Trousers:`<path d="M35 17h42l-3 28 8 34H61l-7-27-7 27H30l8-34Z" fill="${main}"/><path d="M37 18h38l-2 12H38Z" fill="${shade}"/><path d="M55 29v23" fill="none" stroke="${gold}" stroke-width="3"/>`,
+      Shoes:`<path d="M31 20h17l2 27q2 8 17 10 8 2 8 10v6H28q-6-2-4-8l7-9Z" fill="${main}"/><path d="M60 25h17l1 22q2 8 16 12 7 3 6 10v4H59q-6-2-4-8l7-9Z" fill="${shade}"/><path d="M27 67h66" stroke="${gold}" stroke-width="4"/>`
+    };
+    let accent=rarityIndex===0?`<g fill="${gold}" stroke="${outline}" stroke-width="1"><circle cx="56" cy="38" r="3"/><circle cx="50" cy="41" r="3"/><circle cx="62" cy="41" r="3"/><circle cx="53" cy="46" r="3"/><circle cx="59" cy="46" r="3"/></g>`:rarityIndex===1?`<path d="M50 44 64 34m-12 17 14-10" stroke="#e8f4ff" stroke-width="3" stroke-linecap="round"/>`:rarityIndex===2?`<path d="m49 45 7-13 7 13-7 6Z" fill="${gold}" stroke="${outline}" stroke-width="2"/>`:`<path d="m56 31 3.5 9 9.5.5-7.5 6 2.5 9L56 50l-8 5 2.5-9-7.5-6 9.5-.5Z" fill="${gold}" stroke="${outline}" stroke-width="2" stroke-linejoin="round"/>`;
+    return `<svg viewBox="0 0 112 96" role="img" aria-label="${rarities[rarityIndex]} ${slot.toLowerCase()} illustration"><ellipse cx="56" cy="83" rx="34" ry="5" fill="#46634a" opacity=".22"/><g stroke="${outline}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${shapes[slot]}</g>${accent}<path d="M37 23q6-7 13-8" fill="none" stroke="#fff4dd" stroke-width="3" opacity=".8" stroke-linecap="round"/></svg>`
+  }
+  function openClothingPreview(name,slot,rarityIndex){
+    const rarity=rarities[rarityIndex],modal=document.getElementById("clothing-preview"),action=document.getElementById("preview-action");
+    document.getElementById("preview-art").innerHTML=clothingArt(slot,rarityIndex);
+    document.getElementById("preview-name").textContent=name;
+    const badge=document.getElementById("preview-rarity");badge.textContent=rarity;badge.className="rarity "+rarity.toLowerCase();
+    action.dataset.name=name;action.dataset.slot=slot;action.dataset.price=prices[rarity];
+    const owned=Boolean(state.clothes[name]);
+    action.textContent=owned?(state.equipped[slot]===name?"Wearing":"Wear this"):("Buy · 🪙 "+prices[rarity]);
+    action.disabled=owned&&state.equipped[slot]===name;
+    modal.hidden=false;document.querySelector(".preview-close").focus()
+  }
+  function closeClothingPreview(){document.getElementById("clothing-preview").hidden=true}
+  function buyClothing(name,slot,price){
+    if(state.coins<price){tell("You need more coins. Sell some potions!");return}
+    state.coins-=price;state.clothes[name]=true;state.equipped[slot]=name;celebrate("clothes","New outfit!",name+" is yours!","✨");update()
+  }
+  function wearClothing(name,slot){state.equipped[slot]=name;tell("Outfit changed! 🌟");update()}
+  function renderClothes(){let owned=Object.entries(state.clothes);return `<h2>🧣 Clothes Shop</h2><p class="sub">Tap a little outfit picture to see it up close before buying.</p><div class="section-title">What Layla is wearing</div><div class="wardrobe">${slots.map(s=>`<div class="slot"><b>${s}</b>${state.equipped[s]||"Nothing yet"}</div>`).join("")}</div><div class="section-title">Clothes to buy</div><div class="cards">${slots.map(s=>`<div class="card"><div class="cardhead">${s} ${state.equipped[s]?"· Wearing "+state.equipped[s]:""}</div><div class="cloth-options">${clothingNames[s].map((name,ri)=>{const rarity=rarities[ri],isOwned=state.clothes[name];return `<div class="cloth-option"><button class="cloth-thumb ${rarity.toLowerCase()}" type="button" data-preview="${name}" data-slot="${s}" data-rarity="${ri}" aria-label="Preview ${name}">${clothingArt(s,ri)}</button><div class="cloth-info"><div class="cloth-name">${name}</div><div class="cloth-meta"><span class="rarity ${rarity.toLowerCase()}">${rarity}</span></div><div class="cloth-actions">${isOwned?`<button class="action soft" data-equip="${name}" data-slot="${s}">${state.equipped[s]===name?"Wearing":"Wear"}</button>`:`<button class="action" data-buy="${name}" data-slot="${s}" data-price="${prices[rarity]}">Buy · 🪙 ${prices[rarity]}</button>`}</div></div></div>`}).join("")}</div></div>`).join("")}</div><div class="section-title">Owned pieces</div>${owned.length?`<div class="inventory">${owned.map(([n])=>`<div class="item"><span class="name">${n}</span></div>`).join("")}</div>`:`<div class="empty">Earn coins by selling potions, then pick a favorite outfit! 👗</div>`}<p class="sub" style="margin-top:12px">Common 20 · Rare 60 · Epic 150 · Legendary 350 coins</p>`}
+  function atStable(){return Math.hypot(shops[3].x-state.player.x,shops[3].y-state.player.y)<220}
+  function renderStable(){return `<h2>🐴 Meadow Stable</h2><p class="sub">Meet a trusty horse to explore the garden together. Riding doubles Layla's walking speed.</p><div class="section-title">Stable</div>${state.horseOwned?`<div class="card"><div class="cardhead"><span>🌟 Your horse</span><span class="rarity rare">BEST FRIEND</span></div><p>Your horse is ready for an adventure. Ride to travel twice as fast!</p><button class="action" data-toggle-riding>${state.riding?"Get off and walk":"🐎 Saddle up and ride"}</button></div>`:`<div class="card"><div class="cardhead"><span>🐴 Meadow horse</span><span class="rarity epic">SPECIAL</span></div><p>A gentle horse who will carry Layla around the garden at double speed.</p><p><strong>600 coins</strong> · More than three Epic clothes items!</p>${atStable()?"":`<p>Visit the Horse Stable on the map to buy your horse.</p>`}<button class="action" data-buy-horse ${!atStable()||state.coins<600?"disabled":""}>Buy horse · 🪙 600</button></div>`}<div class="section-title">Your coins</div><div class="empty">You have 🪙 ${state.coins}. ${state.coins<600&&!state.horseOwned?"Sell potions at the market to save up for a horse.":""}</div>`}
+  function update(){updateHeader();panel.innerHTML=state.tab==="bag"?renderBag():state.tab==="market"?renderMarket():state.tab==="clothes"?renderClothes():state.tab==="stable"?renderStable():renderLibrary();save()}
+  function setMenuCollapsed(collapsed){rightMenu.classList.toggle("collapsed",collapsed);layout.classList.toggle("menu-collapsed",collapsed);menuToggle.textContent=collapsed?"☰":"◀ Hide";menuToggle.setAttribute("aria-expanded",String(!collapsed));menuToggle.setAttribute("aria-label",collapsed?"Show menu":"Hide menu");menuToggle.title=collapsed?"Show menu":"Hide menu";requestAnimationFrame(resize)}
+  function setActiveTab(tab){state.tab=tab;document.querySelectorAll(".tab").forEach(button=>button.classList.toggle("active",button.dataset.tab===tab))}
+  function openGameMenu(){const raw=localStorage.getItem(manualSaveKey),status=document.getElementById("save-status"),loadButton=document.querySelector('[data-game-action="load"]');document.getElementById("new-game-confirm").hidden=true;document.getElementById("game-menu-actions").hidden=false;if(raw){let savedAt="";try{const data=JSON.parse(raw);savedAt=data.savedAt?new Date(data.savedAt).toLocaleString():"";}catch(e){console.error("The saved game summary could not be read.",e)}status.textContent=savedAt?"Saved adventure available · "+savedAt:"A saved adventure is available."}else{status.textContent="No saved game yet. Save your current adventure to create one."}loadButton.disabled=!raw;document.getElementById("game-menu-modal").hidden=false}
+  function closeGameMenu(){document.getElementById("game-menu-modal").hidden=true;document.getElementById("open-game-menu").focus()}
+  function saveManualGame(){try{localStorage.setItem(manualSaveKey,JSON.stringify({...gameSnapshot(),savedAt:new Date().toISOString()}));openGameMenu();tell("Adventure saved! 💾")}catch(error){console.error("Could not save the game.",error);document.getElementById("save-status").textContent="Could not save. Check that browser storage is available.";tell("Could not save the game.")}}
+  function startNewGame(){state.coins=25;state.flowers={};state.discoveredFlowers=new Set();state.potions=[];state.crystals={};state.collected=new Set();state.player={x:2000,y:1500};state.clothes={};state.equipped={};state.horseOwned=false;state.riding=false;state.transformation=null;state.mixing=null;stopTransformationTimer();stopPotionMixTimer();clearTimeout(mixFeedbackTimer);mixFeedbackTimer=null;mixFeedback=null;state.onlyAvailable=false;gathering=null;Object.keys(keys).forEach(key=>keys[key]=false);setActiveTab("bag");setMenuCollapsed(false);closeGameMenu();update();tell("A brand-new adventure begins! 🌱")}
+  function loadManualGame(){const raw=localStorage.getItem(manualSaveKey);if(!raw){tell("There isn't a saved game to load yet.");return}try{restoreSnapshot(JSON.parse(raw));state.onlyAvailable=false;setActiveTab("bag");setMenuCollapsed(false);closeGameMenu();update();resumeTransformation();resumePotionMix();tell("Saved adventure loaded! 🌿")}catch(error){console.error("Could not load the saved game.",error);document.getElementById("save-status").textContent="This save could not be loaded. It may be damaged.";tell("Could not load the saved game.")}}
+  document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{state.tab=b.dataset.tab;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));update()}));
+  menuToggle.addEventListener("click",()=>setMenuCollapsed(!rightMenu.classList.contains("collapsed")));
+  document.getElementById("open-game-menu").addEventListener("click",openGameMenu);
+  document.getElementById("game-menu-modal").addEventListener("click",e=>{if(e.target.closest("[data-close-game-menu]")){closeGameMenu();return}const action=e.target.closest("[data-game-action]");if(action){if(action.dataset.gameAction==="save")saveManualGame();else if(action.dataset.gameAction==="load")loadManualGame();else{document.getElementById("game-menu-actions").hidden=true;document.getElementById("new-game-confirm").hidden=false;document.getElementById("confirm-new-game").focus()}}if(e.target.id==="confirm-new-game")startNewGame();if(e.target.id==="cancel-new-game"){document.getElementById("new-game-confirm").hidden=true;document.getElementById("game-menu-actions").hidden=false}});
+  document.getElementById("lore-modal").addEventListener("click",e=>{if(e.target.closest("[data-close-lore]"))closeLore()});
+  window.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!document.getElementById("lore-modal").hidden)closeLore();else if(!document.getElementById("game-menu-modal").hidden)closeGameMenu();else if(!document.getElementById("clothing-preview").hidden)closeClothingPreview()}});
+  panel.addEventListener("change",e=>{if(e.target.id==="available-only"){const scrollTop=panel.scrollTop;state.onlyAvailable=e.target.checked;update();panel.scrollTop=scrollTop}});
+  panel.addEventListener("click",e=>{
+    const preview=e.target.closest("[data-preview]");if(preview){openClothingPreview(preview.dataset.preview,preview.dataset.slot,Number(preview.dataset.rarity));return}
+    const buyHorse=e.target.closest("[data-buy-horse]");if(buyHorse){if(!atStable()){tell("Visit the Horse Stable on the map first!");return}if(state.coins<600){tell("You need 600 coins to buy a horse.");return}state.coins-=600;state.horseOwned=true;state.riding=true;celebrate("clothes","New companion!","Your horse is ready to ride!","🐴");update();return}
+    const toggleRiding=e.target.closest("[data-toggle-riding]");if(toggleRiding){state.riding=!state.riding;tell(state.riding?"Saddle up! You can travel twice as fast. 🐎":"You are walking with your horse.");update();return}
+    const craft=e.target.closest("[data-craft]");if(craft){startPotionMix(Number(craft.dataset.craft));return}
+    const infusion=e.target.closest("#infuse");if(infusion){const flower=document.getElementById("infuse-flower").value,crystal=document.getElementById("infuse-crystal").value;if(!state.flowers[flower]||!state.crystals[crystal]){tell("Choose a flower and a crystal first.");return}startTransformation(flower,crystal);return}
+    const sell=e.target.closest("[data-sell]");const sellAll=e.target.closest("[data-sellall]");if(sell||sellAll){let index=Number((sell||sellAll).dataset.sell??(sellAll&&sellAll.dataset.sellall)),p=state.potions[index];if(!p||p.qty<=0)return;let amount=sellAll?p.qty:1;state.coins+=amount*(p.epic?30:10);p.qty-=amount;celebrate("coins","Potion sold!","+"+amount*(p.epic?30:10)+" coins","🪙");update();return}
+    const buy=e.target.closest("[data-buy]");if(buy){buyClothing(buy.dataset.buy,buy.dataset.slot,Number(buy.dataset.price));return}
+    const equip=e.target.closest("[data-equip]");if(equip){wearClothing(equip.dataset.equip,equip.dataset.slot)}
+  });
+  document.getElementById("clothing-preview").addEventListener("click",e=>{if(e.target.closest("[data-close-preview]")){closeClothingPreview();return}if(e.target.id==="preview-action"){const action=e.target,name=action.dataset.name,slot=action.dataset.slot;closeClothingPreview();if(state.clothes[name])wearClothing(name,slot);else buyClothing(name,slot,Number(action.dataset.price))}});
+  window.addEventListener("keydown",e=>{if(e.key==="Escape"&&!document.getElementById("clothing-preview").hidden)closeClothingPreview()});
+  update();resumeTransformation();resumePotionMix();draw();move();
+})();
+</script>
 </body>
 </html>
-
-
-{"content":[{"text":"successfully downloaded text file (SHA: 89d44a8a2f72947e754dd36f4d3b90cf73f5586e)","type":"text"},{"resource":{"mimeType":"text/html; charset=utf-8","uri":"repo://Aretepath/potiongarden/sha/c711d2486b5a10c3c8febdec8045c69759af109c/contents/index.html"},"type":"resource"}]}
