@@ -48,6 +48,19 @@ function normalizePuddles(puddles, gameMinutes) {
     .map(({ x, y, size, expiresAt }) => ({ x, y, size, expiresAt }));
 }
 
+function normalizeFlowerRespawns(respawns, gameMinutes) {
+  if (!respawns || typeof respawns !== "object" || Array.isArray(respawns))
+    return {};
+  return Object.fromEntries(
+    Object.entries(respawns).filter(
+      ([id, respawnAt]) =>
+        id.length > 0 &&
+        Number.isFinite(respawnAt) &&
+        respawnAt > gameMinutes,
+    ),
+  );
+}
+
 export class GameState {
   constructor(recipes) {
     this.recipes = recipes;
@@ -65,6 +78,7 @@ export class GameState {
     this.gameMinutes = 8 * 60;
     this.weather = newWeatherState(this.gameMinutes);
     this.puddles = [];
+    this.flowerRespawns = {};
     this.tab = "alchemy";
     this.onlyAvailable = false;
     this.player = { x: 2000, y: 1500 };
@@ -82,6 +96,7 @@ export class GameState {
       gameMinutes: this.gameMinutes,
       weather: { ...this.weather },
       puddles: this.puddles.map((puddle) => ({ ...puddle })),
+      flowerRespawns: { ...this.flowerRespawns },
       flowers: this.flowers,
       discoveredFlowers: [...this.discoveredFlowers],
       potions: this.potions,
@@ -117,6 +132,10 @@ export class GameState {
           : 8 * 60;
       this.weather = normalizeWeather(data.weather, this.gameMinutes);
       this.puddles = normalizePuddles(data.puddles, this.gameMinutes);
+      this.flowerRespawns = normalizeFlowerRespawns(
+        data.flowerRespawns,
+        this.gameMinutes,
+      );
       this.flowers = data.flowers || {};
       this.potions = data.potions || [];
       this.crystals = data.crystals || {};
@@ -155,6 +174,10 @@ export class GameState {
         : 8 * 60;
     this.weather = normalizeWeather(snapshot.weather, this.gameMinutes);
     this.puddles = normalizePuddles(snapshot.puddles, this.gameMinutes);
+    this.flowerRespawns = normalizeFlowerRespawns(
+      snapshot.flowerRespawns,
+      this.gameMinutes,
+    );
     this.flowers = snapshot.flowers || {};
     this.discoveredFlowers = new Set(snapshot.discoveredFlowers || Object.keys(snapshot.flowers || {}));
     this.potions = snapshot.potions;

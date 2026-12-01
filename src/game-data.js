@@ -26,13 +26,32 @@ export const potionNames = [
 export const rarities = ["Common", "Rare", "Epic", "Legendary"];
 export const slots = ["Hat", "Scarf", "Coat", "Gloves", "Trousers", "Shoes"];
 export const prices = { Common: 20, Rare: 60, Epic: 150, Legendary: 350 };
+export const flowerRespawnGameMinutes = 60;
 export const clothingNames = {
-  Hat: ["Daisy Hat", "Bluebell Beret", "Moonbeam Crown", "Sunshine Tiara"],
-  Scarf: ["Clover Scarf", "Sky Ribbon", "Starry Wrap", "Golden Sash"],
-  Coat: ["Meadow Coat", "Cloud Cape", "Velvet Robe", "Aurora Mantle"],
-  Gloves: ["Gardener Gloves", "Crystal Mittens", "Dreamweaver Gloves", "Starlight Gauntlets"],
-  Trousers: ["Comfy Breeches", "River Trousers", "Twilight Leggings", "Royal Slacks"],
-  Shoes: ["Daisy Boots", "Cloudstep Shoes", "Moonwalkers", "Golden Wings"]
+  Hat: [
+    "Daisy Hat", "Bluebell Beret", "Moonbeam Crown", "Sunshine Tiara",
+    "Clover Cap", "Starweaver Hood", "Rose Garden Bonnet", "Aurora Feather Hat"
+  ],
+  Scarf: [
+    "Clover Scarf", "Sky Ribbon", "Starry Wrap", "Golden Sash",
+    "Rosebud Neckwarmer", "Frostfall Muffler", "Honeycomb Shawl", "Moonlit Bow"
+  ],
+  Coat: [
+    "Meadow Coat", "Cloud Cape", "Velvet Robe", "Aurora Mantle",
+    "Rosewood Jacket", "Rainkeeper Cloak", "Starlight Duster", "Sunpatch Cardigan"
+  ],
+  Gloves: [
+    "Gardener Gloves", "Crystal Mittens", "Dreamweaver Gloves", "Starlight Gauntlets",
+    "Berryknit Mitts", "Fernkeeper Gloves", "Moonlace Gloves", "Sunbeam Cuffs"
+  ],
+  Trousers: [
+    "Comfy Breeches", "River Trousers", "Twilight Leggings", "Royal Slacks",
+    "Meadow Patch Pants", "Frosted Overalls", "Cloudskip Culottes", "Trailblazer Trousers"
+  ],
+  Shoes: [
+    "Daisy Boots", "Cloudstep Shoes", "Moonwalkers", "Golden Wings",
+    "Berrytrail Boots", "Fernstep Sandals", "Starlight Sneakers", "Frostpaw Boots"
+  ]
 };
 export const activeSaveKey = "willowPotionGarden";
 export const manualSaveKey = "willowPotionGardenSave";

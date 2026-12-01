@@ -4,6 +4,7 @@ import {
   biomeFlowerNames,
   clothingNames,
   crystals,
+  flowerRespawnGameMinutes,
   manualSaveKey,
   prices,
   rarities,
@@ -89,6 +90,50 @@ class PotionGardenGame {
     const rand = seededRandom;
     function gameSnapshot() {
       return state.snapshot();
+    }
+    function flowerIsTrampled(node) {
+      return (
+        node.type === "flower" &&
+        state.flowerRespawns[node.id] > state.gameMinutes
+      );
+    }
+    function nodeUnavailable(node) {
+      return state.collected.has(node.id) || flowerIsTrampled(node);
+    }
+    function trampleFlowersOnPath(fromX, fromY, toX, toY) {
+      const dx = toX - fromX,
+        dy = toY - fromY,
+        lengthSquared = dx * dx + dy * dy;
+      if (!lengthSquared) return;
+      let trampledCount = 0;
+      nodes.forEach((node) => {
+        if (node.type !== "flower" || nodeUnavailable(node)) return;
+        const progress = Math.max(
+            0,
+            Math.min(
+              1,
+              ((node.x - fromX) * dx + (node.y - fromY) * dy) /
+                lengthSquared,
+            ),
+          ),
+          distance = Math.hypot(
+            node.x - (fromX + progress * dx),
+            node.y - (fromY + progress * dy),
+          );
+        if (distance <= 20) {
+          state.flowerRespawns[node.id] =
+            state.gameMinutes + flowerRespawnGameMinutes;
+          trampledCount++;
+        }
+      });
+      if (trampledCount) {
+        save();
+        tell(
+          trampledCount === 1
+            ? "A flower was trampled. It will bloom again in 1 game hour."
+            : `${trampledCount} flowers were trampled. They will bloom again in 1 game hour.`,
+        );
+      }
     }
     function save() {
       state.save();
@@ -401,7 +446,7 @@ class PotionGardenGame {
     }
     window.addEventListener("resize", resize);
     resize();
-    function drawFlower(n) {
+    function flowerImage(n) {
       let image = flowerImages.get(n.flower);
       if (!image) {
         image = new Image();
@@ -410,8 +455,26 @@ class PotionGardenGame {
           encodeURIComponent(flowerSvg(n.flower));
         flowerImages.set(n.flower, image);
       }
+      return image;
+    }
+    function drawFlower(n) {
+      const image = flowerImage(n);
       if (image.complete && image.naturalWidth)
         ctx.drawImage(image, n.x - 20, n.y - 20, 40, 40);
+    }
+    function drawTrampledFlower(n) {
+      const image = flowerImage(n);
+      if (!image.complete || !image.naturalWidth) return;
+      ctx.save();
+      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = "#594a3b";
+      ctx.beginPath();
+      ctx.ellipse(n.x + 2, n.y + 13, 17, 4, -0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.translate(n.x, n.y + 12);
+      ctx.scale(1, 0.38);
+      ctx.drawImage(image, -20, -20, 40, 40);
+      ctx.restore();
     }
     function drawCrystal(n, t) {
       const x = n.x,
@@ -667,94 +730,172 @@ class PotionGardenGame {
     }
     function drawShop(s, index) {
       const x = s.x,
-        y = s.y;
-      ctx.fillStyle = "#405e46";
+        y = s.y,
+        palettes = [
+          { roof: "#bd6658", wall: "#f0d7a4", shade: "#d9b778", trim: "#fff0cb" },
+          { roof: "#568c91", wall: "#f3dfb9", shade: "#d9bd8f", trim: "#fff1d2" },
+          { roof: "#d49a4e", wall: "#e7c181", shade: "#c4965a", trim: "#fff0c4" },
+          { roof: "#a84f4b", wall: "#e7c994", shade: "#c8a36d", trim: "#fff0d0" },
+        ],
+        palette = palettes[index],
+        roof = ctx.createLinearGradient(x, y - 64, x, y + 1),
+        wall = ctx.createLinearGradient(x - 45, y - 15, x + 45, y + 53);
+      roof.addColorStop(0, palette.roof);
+      roof.addColorStop(1, "#654b48");
+      wall.addColorStop(0, "#fff5d8");
+      wall.addColorStop(0.55, palette.wall);
+      wall.addColorStop(1, palette.shade);
+      if (index === 3) {
+        ctx.strokeStyle = "#795940";
+        ctx.lineWidth = 5;
+        [-1, 1].forEach((side) => {
+          ctx.beginPath();
+          ctx.moveTo(x + side * 72, y + 8);
+          ctx.lineTo(x + side * 112, y + 8);
+          ctx.moveTo(x + side * 72, y + 31);
+          ctx.lineTo(x + side * 112, y + 31);
+          ctx.stroke();
+          [0, 1].forEach((post) => {
+            ctx.beginPath();
+            ctx.moveTo(x + side * (78 + post * 30), y - 2);
+            ctx.lineTo(x + side * (78 + post * 30), y + 43);
+            ctx.stroke();
+          });
+        });
+      }
+      ctx.fillStyle = "#385b4370";
       ctx.beginPath();
-      ctx.ellipse(x, y + 49, 91, 20, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 2, y + 48, 91, 17, 0, 0, Math.PI * 2);
       ctx.fill();
-      const roof = ["#bf664e", "#528b88", "#d09148", "#a94f43"][index],
-        wall = ["#ecd29c", "#d7bd85", "#c99054", "#e0bd82"][index];
-      ctx.fillStyle = wall;
-      ctx.strokeStyle = "#564d3d";
-      ctx.lineWidth = 4;
+      ctx.fillStyle = "#769361";
       ctx.beginPath();
-      ctx.roundRect(x - 54, y - 12, 108, 67, 9);
+      ctx.ellipse(x, y + 42, 77, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = wall;
+      ctx.strokeStyle = "#594d45";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.roundRect(x - 55, y - 16, 110, 67, 10);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = "#fff4d5";
+      ctx.beginPath();
+      ctx.roundRect(x - 45, y - 8, 90, 8, 4);
+      ctx.fill();
       ctx.beginPath();
       ctx.moveTo(x - 69, y - 7);
-      ctx.lineTo(x - 4, y - 56);
-      ctx.quadraticCurveTo(x, y - 61, x + 5, y - 56);
+      ctx.quadraticCurveTo(x - 38, y - 34, x - 5, y - 57);
+      ctx.quadraticCurveTo(x, y - 61, x + 5, y - 57);
       ctx.lineTo(x + 69, y - 7);
+      ctx.quadraticCurveTo(x, y + 4, x - 69, y - 7);
       ctx.closePath();
       ctx.fillStyle = roof;
       ctx.fill();
-      ctx.strokeStyle = "#564d3d";
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#594d45";
+      ctx.lineWidth = 3.5;
       ctx.stroke();
-      ctx.strokeStyle = "#f0c58c";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x - 55, y - 5);
-      ctx.lineTo(x + 55, y - 5);
-      ctx.stroke();
-      ctx.fillStyle = "#79aeb0";
-      ctx.strokeStyle = "#554d3e";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(x - 42, y + 5, 23, 21, 5);
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x - 30.5, y + 5);
-      ctx.lineTo(x - 30.5, y + 26);
-      ctx.moveTo(x - 42, y + 15);
-      ctx.lineTo(x - 19, y + 15);
-      ctx.stroke();
-      ctx.fillStyle = "#a56f48";
-      ctx.beginPath();
-      ctx.roundRect(x + 8, y + 14, 29, 41, [8, 8, 2, 2]);
-      ctx.fill();
-      ctx.strokeStyle = "#554d3e";
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.fillStyle = "#efcb68";
-      ctx.beginPath();
-      ctx.arc(x + 29, y + 36, 2, 0, Math.PI * 2);
-      ctx.fill();
-      if (index === 3) {
-        ctx.font = "27px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("🐴", x + 1, y + 37);
-        ctx.strokeStyle = "#805c3c";
-        ctx.lineWidth = 5;
-        for (let side of [-1, 1]) {
-          ctx.beginPath();
-          ctx.moveTo(x + side * 75, y + 28);
-          ctx.lineTo(x + side * 113, y + 28);
-          ctx.moveTo(x + side * 75, y + 47);
-          ctx.lineTo(x + side * 113, y + 47);
-          ctx.stroke();
-          for (let post = 0; post < 2; post++) {
-            ctx.beginPath();
-            ctx.moveTo(x + side * (82 + post * 28), y + 18);
-            ctx.lineTo(x + side * (82 + post * 28), y + 58);
-            ctx.stroke();
-          }
-        }
-      }
-      ctx.fillStyle = "#fff1c8";
-      ctx.strokeStyle = "#6a5433";
+      ctx.strokeStyle = palette.trim;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.roundRect(x - 63, y - 76, 126, 24, 8);
+      ctx.moveTo(x - 56, y - 7);
+      ctx.quadraticCurveTo(x, y - 1, x + 56, y - 7);
+      ctx.stroke();
+      ctx.fillStyle = "#8ac6c0";
+      ctx.strokeStyle = "#594d45";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(x - 41, y + 3, 26, 24, 6);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#405c45";
+      ctx.fillStyle = "#e7f2dc";
+      ctx.beginPath();
+      ctx.roundRect(x - 38, y + 6, 8, 8, 3);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x - 28, y + 3);
+      ctx.lineTo(x - 28, y + 27);
+      ctx.moveTo(x - 41, y + 15);
+      ctx.lineTo(x - 15, y + 15);
+      ctx.stroke();
+      ctx.fillStyle = "#9c684c";
+      ctx.beginPath();
+      ctx.roundRect(x + 10, y + 8, 29, 43, [9, 9, 2, 2]);
+      ctx.fill();
+      ctx.strokeStyle = "#594d45";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.strokeStyle = "#d9ad70";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 18, y + 12);
+      ctx.lineTo(x + 18, y + 48);
+      ctx.stroke();
+      ctx.fillStyle = "#f4d378";
+      ctx.beginPath();
+      ctx.arc(x + 33, y + 30, 2, 0, Math.PI * 2);
+      ctx.fill();
+      if (index === 1 || index === 2) {
+        ctx.fillStyle = index === 1 ? "#c86c75" : "#f1d274";
+        ctx.beginPath();
+        ctx.moveTo(x - 47, y + 1);
+        ctx.lineTo(x + 47, y + 1);
+        for (let stripe = 0; stripe < 6; stripe++) {
+          const stripeX = x - 47 + stripe * 19;
+          ctx.moveTo(stripeX, y + 1);
+          ctx.lineTo(stripeX + 9.5, y + 1);
+          ctx.lineTo(stripeX + 9.5, y + 9);
+          ctx.quadraticCurveTo(stripeX + 4.7, y + 15, stripeX, y + 9);
+          ctx.closePath();
+        }
+        ctx.fill();
+      }
+      if (index === 3) {
+        ctx.fillStyle = "#a77750";
+        ctx.strokeStyle = "#594d45";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x - 27, y + 6, 34, 43, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x - 10, y + 7);
+        ctx.lineTo(x - 10, y + 48);
+        ctx.moveTo(x - 26, y + 29);
+        ctx.lineTo(x + 6, y + 11);
+        ctx.moveTo(x - 26, y + 11);
+        ctx.lineTo(x + 6, y + 29);
+        ctx.stroke();
+        ctx.fillStyle = "#e4c378";
+        ctx.beginPath();
+        ctx.ellipse(x - 10, y + 39, 15, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#45694a";
+        ctx.beginPath();
+        ctx.roundRect(x - 42, y + 28, 29, 7, 3);
+        ctx.fill();
+        for (let bloom = 0; bloom < 3; bloom++) {
+          const bx = x - 37 + bloom * 9;
+          ctx.fillStyle = ["#f1d274", "#dc8191", "#f7e6be"][bloom];
+          ctx.beginPath();
+          ctx.arc(bx, y + 26 - (bloom % 2) * 3, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.fillStyle = "#fff3d4";
+      ctx.strokeStyle = "#594d45";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x - 66, y - 80, 132, 23, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#3e5a48";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "bold 12px system-ui";
-      ctx.fillText(s.label, x, y - 64);
+      ctx.font = "900 11px system-ui";
+      ctx.fillText(["✦", "✿", "◇", "★"][index], x - 52, y - 68);
+      ctx.font = "bold 11px system-ui";
+      ctx.fillText(s.label, x + 5, y - 68);
       ctx.textBaseline = "alphabetic";
     }
     function drawHorse(t) {
@@ -901,36 +1042,36 @@ class PotionGardenGame {
         hair = "#754538",
         equippedColor = (slot, palette, fallback) => {
           const index = clothingNames[slot].indexOf(state.equipped[slot]);
-          return index >= 0 ? palette[index] : fallback;
+          return index >= 0 ? palette[index % palette.length] : fallback;
         },
         coatColor = equippedColor(
           "Coat",
-          ["#6d9d70", "#6f9fc0", "#9674ad", "#5a88a5"],
+          ["#6d9d70", "#6f9fc0", "#9674ad", "#5a88a5", "#c56d63", "#5b9c8d", "#bb7290", "#596d9e"],
           "#6d9d70",
         ),
         trouserColor = equippedColor(
           "Trousers",
-          ["#567a72", "#4d7797", "#555578", "#756184"],
+          ["#567a72", "#4d7797", "#555578", "#756184", "#9c654f", "#477b78", "#80566e", "#475777"],
           "#567a72",
         ),
         shoeColor = equippedColor(
           "Shoes",
-          ["#895b42", "#6285a0", "#66547e", "#b1833f"],
+          ["#895b42", "#6285a0", "#66547e", "#b1833f", "#a94e55", "#4f8577", "#8d4e75", "#455879"],
           "#895b42",
         ),
         hatColor = equippedColor(
           "Hat",
-          ["#88b765", "#6397bd", "#9d7bc0", "#e4bd53"],
+          ["#88b765", "#6397bd", "#9d7bc0", "#e4bd53", "#5c966e", "#6175a7", "#c16b80", "#68769d"],
           "#88b765",
         ),
         scarfColor = equippedColor(
           "Scarf",
-          ["#dc766c", "#65a9c2", "#ac7bb3", "#e2b451"],
+          ["#dc766c", "#65a9c2", "#ac7bb3", "#e2b451", "#c46469", "#54a28e", "#c16c96", "#6378b5"],
           "#dc766c",
         ),
         gloveColor = equippedColor(
           "Gloves",
-          ["#d8b27e", "#8db9d3", "#b393c9", "#dfc16c"],
+          ["#d8b27e", "#8db9d3", "#b393c9", "#dfc16c", "#ca8796", "#78aa88", "#9b82bc", "#e1a966"],
           skin,
         ),
         hatName = state.equipped.Hat || "",
@@ -1214,14 +1355,19 @@ class PotionGardenGame {
     }
     function drawBiomeGround() {
       const palette = {
-        meadow: ["#8fb768", "#a9c97d", "#c0cf8b"],
-        snow: ["#9ebec5", "#d1e0df", "#edf0e3"],
-        sand: ["#d0a95f", "#e1c47b", "#f0d794"],
-        mountain: ["#718982", "#91a49a", "#acb6a2"],
+        meadow: ["#6fae83", "#99c98f", "#c2daa0"],
+        snow: ["#7daab5", "#b7d5d9", "#e5eee0"],
+        sand: ["#c99559", "#e2bb70", "#f3d996"],
+        mountain: ["#627e79", "#93b8a2", "#c5d5b6"],
       };
       Object.entries(biomeZones).forEach(([biome, zone], zoneIndex) => {
         const colors = palette[biome],
-          ground = ctx.createLinearGradient(0, zone.y0, 0, zone.y1);
+          ground = ctx.createLinearGradient(
+            zone.x0,
+            zone.y0,
+            zone.x1,
+            zone.y1,
+          );
         ground.addColorStop(0, colors[0]);
         ground.addColorStop(0.55, colors[1]);
         ground.addColorStop(1, colors[2]);
@@ -1232,6 +1378,9 @@ class PotionGardenGame {
               zone.x0 + rand(80000 + zoneIndex * 100 + i) * (zone.x1 - zone.x0),
             y =
               zone.y0 + rand(81000 + zoneIndex * 100 + i) * (zone.y1 - zone.y0);
+          const glade = ctx.createRadialGradient(x, y, 0, x, y, 390);
+          glade.addColorStop(0, colors[i % 2 ? 1 : 0] + "44");
+          glade.addColorStop(1, colors[2] + "00");
           ctx.beginPath();
           ctx.ellipse(
             x,
@@ -1242,9 +1391,34 @@ class PotionGardenGame {
             0,
             Math.PI * 2,
           );
-          ctx.fillStyle = colors[i % 2 ? 1 : 0] + "55";
+          ctx.fillStyle = glade;
           ctx.fill();
         }
+        ctx.strokeStyle =
+          biome === "snow"
+            ? "#ffffff26"
+            : biome === "sand"
+              ? "#fff2ca2e"
+              : "#e8f4d02b";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let contour = 0; contour < 7; contour++) {
+          const y =
+              zone.y0 +
+              (contour + 1) * ((zone.y1 - zone.y0) / 8) +
+              rand(93500 + zoneIndex * 20 + contour) * 180,
+            wave = 150 + rand(94000 + zoneIndex * 20 + contour) * 220;
+          ctx.moveTo(zone.x0, y);
+          ctx.bezierCurveTo(
+            zone.x0 + (zone.x1 - zone.x0) * 0.3,
+            y - wave,
+            zone.x0 + (zone.x1 - zone.x0) * 0.68,
+            y + wave,
+            zone.x1,
+            y - wave * 0.18,
+          );
+        }
+        ctx.stroke();
         if (biome === "sand") {
           for (let i = 0; i < 12; i++) {
             const x = zone.x0 + (i * (zone.x1 - zone.x0)) / 10,
@@ -1337,7 +1511,7 @@ class PotionGardenGame {
     function drawGatheringBar(t) {
       if (!gathering) return;
       const node = nodes.find((n) => n.id === gathering.id);
-      if (!node || state.collected.has(node.id)) {
+      if (!node || nodeUnavailable(node)) {
         gathering = null;
         return;
       }
@@ -1482,6 +1656,7 @@ class PotionGardenGame {
         )
           return;
         if (n.type === "crystal") drawCrystal(n, t);
+        else if (flowerIsTrampled(n)) drawTrampledFlower(n);
         else drawFlower(n);
       });
       drawGatheringBar(t);
@@ -1501,6 +1676,7 @@ class PotionGardenGame {
           if (
             n.type === "flower" &&
             !state.collected.has(n.id) &&
+            !flowerIsTrampled(n) &&
             n.x > sx - 50 &&
             n.x < sx + visibleWidth + 50 &&
             n.y > sy - 50 &&
@@ -1557,7 +1733,8 @@ class PotionGardenGame {
           const target = walkTarget;
           walkTarget = null;
           if (target.nodeId) {
-            if (!state.collected.has(target.nodeId))
+            const node = nodes.find((item) => item.id === target.nodeId);
+            if (node && !nodeUnavailable(node))
               gathering = { id: target.nodeId, started: performance.now() };
           } else if (target.story) {
             openLore(target.story);
@@ -1579,6 +1756,8 @@ class PotionGardenGame {
         if (!world.isBlocked(state.player.x, nextY, state.player.x, oldY))
           state.player.y = nextY;
         moving = state.player.x !== oldX || state.player.y !== oldY;
+        if (moving)
+          trampleFlowersOnPath(oldX, oldY, state.player.x, state.player.y);
         if (!moving && walkTarget) {
           walkTarget = null;
           tell("That spot is blocked. Tap another place to move there.");
@@ -1729,7 +1908,7 @@ class PotionGardenGame {
         return;
       }
       const target = nodes
-        .filter((n) => !state.collected.has(n.id))
+        .filter((n) => !nodeUnavailable(n))
         .map((n) => ({ node: n, distance: Math.hypot(n.x - x, n.y - y) }))
         .filter((item) => item.distance < 24)
         .sort((a, b) => a.distance - b.distance)[0];
@@ -2078,13 +2257,14 @@ class PotionGardenGame {
         .filter(({ potion }) => potion.qty > 0);
       return `<h2>🪙 Potion Market</h2><p class="sub">Sell your lovely potions for coins. Epic purple potions are worth a little more!</p><div class="section-title">Your potions</div>${p.length ? `<div class="cards">${p.map(({ potion, index }) => `<div class="card"><div class="cardhead"><span>${potion.epic ? "🟣" : "🧪"} ${potion.name}</span><span class="rarity ${potion.epic ? "epic" : "common"}">${potion.epic ? "EPIC" : "COMMON"}</span></div><p>In your bag: ${potion.qty} · ${potion.epic ? 30 : 10} coins each</p><div class="card-actions"><button class="action" data-sell="${index}">Sell one · 🪙 ${potion.epic ? 30 : 10}</button><button class="action soft" data-sellall="${index}">Sell all</button></div></div>`).join("")}</div>` : `<div class="empty">Brew a potion first, then bring it to the market stall! 🏪</div>`}<div class="section-title">How to earn</div><div class="empty">Mix Common potions for 10 coins each or Epic potions for 30 coins each.</div>`;
     }
-    function openClothingPreview(name, slot, rarityIndex) {
+    function openClothingPreview(name, slot, rarityIndex, styleIndex) {
       const rarity = rarities[rarityIndex],
         modal = document.getElementById("clothing-preview"),
         action = document.getElementById("preview-action");
       document.getElementById("preview-art").innerHTML = clothingArt(
         slot,
         rarityIndex,
+        styleIndex,
       );
       document.getElementById("preview-name").textContent = name;
       const badge = document.getElementById("preview-rarity");
@@ -2093,6 +2273,7 @@ class PotionGardenGame {
       action.dataset.name = name;
       action.dataset.slot = slot;
       action.dataset.price = prices[rarity];
+      action.dataset.style = styleIndex;
       const owned = Boolean(state.clothes[name]);
       action.textContent = owned
         ? state.equipped[slot] === name
@@ -2123,17 +2304,22 @@ class PotionGardenGame {
       update();
     }
     function renderClothes() {
-      let owned = Object.entries(state.clothes);
-      return `<h2>🧣 Clothes Shop</h2><p class="sub">Tap a little outfit picture to see it up close before buying.</p><div class="section-title">What Layla is wearing</div><div class="wardrobe">${slots.map((s) => `<div class="slot"><b>${s}</b>${state.equipped[s] || "Nothing yet"}</div>`).join("")}</div><div class="section-title">Clothes to buy</div><div class="cards">${slots
+      let owned = Object.entries(state.clothes),
+        itemCount = Object.values(clothingNames).reduce(
+          (total, names) => total + names.length,
+          0,
+        );
+      return `<h2>🧣 Clothes Shop</h2><p class="sub">Explore ${itemCount} colorful pieces across six outfit slots. Tap any illustration to preview it.</p><div class="section-title">What Layla is wearing</div><div class="wardrobe">${slots.map((s) => `<div class="slot"><b>${s}</b>${state.equipped[s] || "Nothing yet"}</div>`).join("")}</div><div class="section-title">Clothes to buy</div><div class="cards">${slots
         .map(
           (s) =>
             `<div class="card"><div class="cardhead">${s} ${state.equipped[s] ? "· Wearing " + state.equipped[s] : ""}</div><div class="cloth-options">${clothingNames[
               s
             ]
-              .map((name, ri) => {
-                const rarity = rarities[ri],
+              .map((name, styleIndex) => {
+                const rarityIndex = styleIndex % rarities.length,
+                  rarity = rarities[rarityIndex],
                   isOwned = state.clothes[name];
-                return `<div class="cloth-option"><button class="cloth-thumb ${rarity.toLowerCase()}" type="button" data-preview="${name}" data-slot="${s}" data-rarity="${ri}" aria-label="Preview ${name}">${clothingArt(s, ri)}</button><div class="cloth-info"><div class="cloth-name">${name}</div><div class="cloth-meta"><span class="rarity ${rarity.toLowerCase()}">${rarity}</span></div><div class="cloth-actions">${isOwned ? `<button class="action soft" data-equip="${name}" data-slot="${s}">${state.equipped[s] === name ? "Wearing" : "Wear"}</button>` : `<button class="action" data-buy="${name}" data-slot="${s}" data-price="${prices[rarity]}">Buy · 🪙 ${prices[rarity]}</button>`}</div></div></div>`;
+                return `<div class="cloth-option"><button class="cloth-thumb ${rarity.toLowerCase()}" type="button" data-preview="${name}" data-slot="${s}" data-rarity="${rarityIndex}" data-style="${styleIndex}" aria-label="Preview ${name}">${clothingArt(s, rarityIndex, styleIndex)}</button><div class="cloth-info"><div class="cloth-name">${name}</div><div class="cloth-meta"><span class="rarity ${rarity.toLowerCase()}">${rarity}</span></div><div class="cloth-actions">${isOwned ? `<button class="action soft" data-equip="${name}" data-slot="${s}">${state.equipped[s] === name ? "Wearing" : "Wear"}</button>` : `<button class="action" data-buy="${name}" data-slot="${s}" data-price="${prices[rarity]}">Buy · 🪙 ${prices[rarity]}</button>`}</div></div></div>`;
               })
               .join("")}</div></div>`,
         )
@@ -2353,6 +2539,7 @@ class PotionGardenGame {
           preview.dataset.preview,
           preview.dataset.slot,
           Number(preview.dataset.rarity),
+          Number(preview.dataset.style),
         );
         return;
       }
