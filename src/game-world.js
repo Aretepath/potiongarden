@@ -59,6 +59,7 @@ export class GameWorld {
     };
     this.loreObjects = [
       {
+        id: "listening-willow",
         x: 1710,
         y: 850,
         icon: "🌳",
@@ -69,6 +70,7 @@ export class GameWorld {
           "The oldest tree in Sunny Meadow grew from a seed carried by a kind spring breeze. Its leaves remember every friendly visitor. People say a quiet wish beneath its branches helps flowers grow brave and bright.",
       },
       {
+        id: "pondside-story-stone",
         x: 950,
         y: 3060,
         icon: "🪨",
@@ -79,6 +81,7 @@ export class GameWorld {
           "Long ago, the Crystal Pond was a tiny puddle where a moonbeam landed. The moonbeam left a crystal behind, and the pond has sparkled ever since. The little ripples are the pond telling its story.",
       },
       {
+        id: "frostbell-arch",
         x: 13750,
         y: 1850,
         icon: "🔔",
@@ -89,6 +92,7 @@ export class GameWorld {
           "Snow flowers once chimed softly in the winter wind. Their music made a safe path through the snow for anyone who felt lost. If you listen carefully, the icy arch still seems to ring.",
       },
       {
+        id: "aurora-lookout",
         x: 17300,
         y: 4920,
         icon: "🌌",
@@ -99,6 +103,7 @@ export class GameWorld {
           "The colorful lights above Frostfall are called the Aurora. The first snow gardeners followed them here and discovered flowers that could bloom even in the cold. The lights always point toward home.",
       },
       {
+        id: "sun-cup-arch",
         x: 3980,
         y: 8620,
         icon: "🏛️",
@@ -109,6 +114,7 @@ export class GameWorld {
           "Desert travelers made this arch to share shade and stories. They planted Suncup flowers nearby so nobody would forget that even a hot, sandy place can be full of color and kindness.",
       },
       {
+        id: "quiet-oasis",
         x: 1820,
         y: 11100,
         icon: "💧",
@@ -119,6 +125,7 @@ export class GameWorld {
           "A gentle rain cloud rested here a very long time ago. When it floated away, it left a pool for thirsty flowers and animals. The oasis is a reminder to stop, rest, and care for one another.",
       },
       {
+        id: "cloudstep-cairn",
         x: 12800,
         y: 8860,
         icon: "🪨",
@@ -129,6 +136,7 @@ export class GameWorld {
           "Mountain walkers stack stones here to thank the trail and help the next traveler find the way. Each stone stands for a helpful deed. Layla can add a kind thought of her own.",
       },
       {
+        id: "sky-nest",
         x: 18050,
         y: 12400,
         icon: "🪺",

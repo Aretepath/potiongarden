@@ -1,5 +1,42 @@
 import { activeSaveKey } from "./game-data.js";
 
+export const MAX_LEVEL = 60;
+
+export function xpRequiredForLevel(level) {
+  if (!Number.isInteger(level) || level < 1 || level > MAX_LEVEL) {
+    throw new RangeError("Level must be between 1 and 60.");
+  }
+  return Math.ceil(30 * 1.2 ** (level - 1));
+}
+
+function normalizeProgression(levelValue, xpValue) {
+  const level =
+      Number.isInteger(levelValue) &&
+      levelValue >= 1 &&
+      levelValue <= MAX_LEVEL
+        ? levelValue
+        : 1,
+    xp =
+      Number.isFinite(xpValue) && xpValue >= 0
+        ? Math.floor(xpValue)
+        : 0;
+  return {
+    level,
+    xp:
+      level === MAX_LEVEL
+        ? 0
+        : Math.min(xp, xpRequiredForLevel(level) - 1),
+  };
+}
+
+function normalizeLoreRead(loreRead) {
+  return new Set(
+    Array.isArray(loreRead)
+      ? loreRead.filter((id) => typeof id === "string" && id.length > 0)
+      : [],
+  );
+}
+
 function newWeatherState(gameMinutes) {
   return {
     type: "clear",
@@ -70,6 +107,9 @@ export class GameState {
 
   reset() {
     this.coins = 25;
+    this.level = 1;
+    this.xp = 0;
+    this.loreRead = new Set();
     this.flowers = {};
     this.potions = [];
     this.crystals = {};
@@ -93,6 +133,9 @@ export class GameState {
   snapshot() {
     return {
       coins: this.coins,
+      level: this.level,
+      xp: this.xp,
+      loreRead: [...this.loreRead],
       gameMinutes: this.gameMinutes,
       weather: { ...this.weather },
       puddles: this.puddles.map((puddle) => ({ ...puddle })),
@@ -108,8 +151,29 @@ export class GameState {
       horseOwned: this.horseOwned,
       riding: this.riding,
       transformation: this.transformation,
-      mixing: this.mixing
+      mixing: this.mixing,
     };
+  }
+
+  earnExperience(amount) {
+    if (!Number.isInteger(amount) || amount < 0) {
+      throw new RangeError("Experience must be a non-negative whole number.");
+    }
+    if (amount === 0 || this.level >= MAX_LEVEL) return 0;
+
+    this.xp += amount;
+    let levelsGained = 0;
+    while (
+      this.level < MAX_LEVEL &&
+      this.xp >= xpRequiredForLevel(this.level)
+    ) {
+      this.xp -= xpRequiredForLevel(this.level);
+      this.level++;
+      this.coins += 10;
+      levelsGained++;
+    }
+    if (this.level === MAX_LEVEL) this.xp = 0;
+    return levelsGained;
   }
 
   save() {
@@ -126,6 +190,11 @@ export class GameState {
         throw new Error("The saved potion mix is not valid.");
       }
       this.coins = data.coins ?? 25;
+      ({ level: this.level, xp: this.xp } = normalizeProgression(
+        data.level,
+        data.xp,
+      ));
+      this.loreRead = normalizeLoreRead(data.loreRead);
       this.gameMinutes =
         Number.isFinite(data.gameMinutes) && data.gameMinutes >= 0
           ? data.gameMinutes
@@ -168,6 +237,11 @@ export class GameState {
     }
 
     this.coins = snapshot.coins;
+    ({ level: this.level, xp: this.xp } = normalizeProgression(
+      snapshot.level,
+      snapshot.xp,
+    ));
+    this.loreRead = normalizeLoreRead(snapshot.loreRead);
     this.gameMinutes =
       Number.isFinite(snapshot.gameMinutes) && snapshot.gameMinutes >= 0
         ? snapshot.gameMinutes

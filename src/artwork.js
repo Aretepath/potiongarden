@@ -56,18 +56,25 @@ export function flowerArtwork(name) {
   return `<span class="flower-art" title="${name}" aria-label="${name}">${flowerSvg(name)}</span>`;
 }
 
+const clothingPalettes = [
+  ["#79a95d", "#4e7544", "#f6d878"],
+  ["#5c9ad0", "#3c6b9b", "#e8f4ff"],
+  ["#a46cba", "#75498b", "#f1d8ff"],
+  ["#d99b42", "#a66a2b", "#fff0a8"],
+  ["#d77972", "#a84f58", "#ffe4c7"],
+  ["#59a99b", "#34766e", "#d9fff0"],
+  ["#c66d98", "#93476f", "#ffe0ef"],
+  ["#586f9e", "#394a72", "#dfeaff"],
+];
+
+export function clothingPalette(styleIndex) {
+  const [main, shade, trim] =
+    clothingPalettes[((styleIndex % clothingPalettes.length) + clothingPalettes.length) % clothingPalettes.length];
+  return { main, shade, trim };
+}
+
 export function clothingArt(slot, rarityIndex, styleIndex = 0) {
-  const palettes = [
-    ["#79a95d", "#4e7544", "#f6d878"],
-    ["#5c9ad0", "#3c6b9b", "#e8f4ff"],
-    ["#a46cba", "#75498b", "#f1d8ff"],
-    ["#d99b42", "#a66a2b", "#fff0a8"],
-    ["#d77972", "#a84f58", "#ffe4c7"],
-    ["#59a99b", "#34766e", "#d9fff0"],
-    ["#c66d98", "#93476f", "#ffe0ef"],
-    ["#586f9e", "#394a72", "#dfeaff"],
-  ][styleIndex % 8];
-  const [main, shade, gold] = palettes;
+  const { main, shade, trim: gold } = clothingPalette(styleIndex);
   const outline = "#514a40";
   const silhouettes = {
     Hat: [
