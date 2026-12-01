@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Layla's Potion Garden</title>
-  <script type="module" crossorigin src="./assets/index-xPD7GYkC.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-6cey9HhD.css">
+  <script type="module" crossorigin src="./assets/index-D0pg1rWz.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BSRfsDwj.css">
 </head>
 <body>
 <div class="game">
@@ -15,7 +15,7 @@
   </header>
   <main class="layout">
     <section class="world-wrap" aria-label="Game world">
-      <canvas id="world" tabindex="0" aria-label="Tap or click the map to move. Tap or click flowers and crystals to gather them. Walking over flowers tramples them until they regrow. Move with WASD or the arrow keys."></canvas>
+      <canvas id="world" tabindex="0" aria-label="Tap the map to move, flowers and crystals to gather, characters to talk, or glowing landmarks to read. Walking over flowers tramples them until they regrow. Move with WASD or the arrow keys."></canvas>
       <div class="location" id="location">🌼 Sunny Meadow</div>
       <div class="weather-status" id="weather-status" hidden></div>
       <div class="game-clock" id="game-clock" aria-label="Game clock">☀️ 08:00 · Day 1</div>
@@ -23,7 +23,7 @@
         <div class="xp-meta"><strong id="player-level">Level 1</strong><span id="xp-text">0/30 XP · 0%</span></div>
         <div class="xp-track" id="xp-progress" role="progressbar" aria-label="Experience progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="xp-fill" id="xp-fill"></div></div>
       </div>
-      <div class="hint">Tap map to move · tap flowers or crystals to gather · walking over flowers wilts them &nbsp;·&nbsp; WASD / arrows</div>
+      <div class="hint">Tap to move · gather flowers/crystals · talk to characters · read glowing landmarks · WASD / arrows</div>
       <div class="notice" id="notice"></div>
       <div class="celebration" id="celebration" aria-live="polite" aria-hidden="true"><div class="celebration-card"><div class="celebration-icon" id="celebration-icon">✨</div><strong id="celebration-title"></strong><span id="celebration-message"></span></div></div>
     </section>
@@ -35,6 +35,7 @@
         <button class="tab" data-tab="clothes">🧣 Clothes</button>
         <button class="tab" data-tab="stable">🐴 Stable</button>
         <button class="tab" data-tab="library">📖 Library</button>
+        <button class="tab" data-tab="home">🏡 Home</button>
       </nav>
       <section class="panel" id="panel"></section>
     </aside>
@@ -90,6 +91,26 @@
     <h2 id="lore-title"></h2>
     <p class="lore-story" id="lore-story"></p>
     <button class="action" type="button" data-close-lore>Back to the garden</button>
+  </section>
+</div>
+<div class="character-modal" id="character-modal" hidden>
+  <div class="preview-scrim" data-close-character></div>
+  <section class="lore-dialog character-dialog" role="dialog" aria-modal="true" aria-labelledby="character-name">
+    <button class="preview-close" id="character-close" type="button" aria-label="Close conversation" data-close-character>×</button>
+    <div class="character-portrait" id="character-portrait" aria-hidden="true"></div>
+    <p class="lore-place" id="character-role"></p>
+    <h2 id="character-name"></h2>
+    <p class="lore-story" id="character-dialogue"></p>
+    <div class="character-task" id="character-task" hidden>
+      <div class="section-title" id="character-task-title"></div>
+      <p id="character-task-copy"></p>
+      <p class="character-task-progress" id="character-task-progress"></p>
+      <p class="character-task-reward" id="character-task-reward"></p>
+      <div class="garden-seed-list" id="character-vendor-items" hidden></div>
+      <button class="action" id="character-task-action" type="button"></button>
+      <button class="action soft" id="character-open-garden" type="button" hidden>Open house garden</button>
+    </div>
+    <button class="action character-close-action" type="button" data-close-character>Back to the garden</button>
   </section>
 </div>
 </body>
