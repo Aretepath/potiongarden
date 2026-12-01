@@ -247,7 +247,7 @@ export class GameWorld {
           fromY,
           item.x,
           item.y,
-          item.size * 0.3 + 14,
+          item.size * 0.9 + 14,
         )
       )
         return true;

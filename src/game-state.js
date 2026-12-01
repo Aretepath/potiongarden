@@ -14,6 +14,7 @@ export class GameState {
     this.crystals = {};
     this.collected = new Set();
     this.discoveredFlowers = new Set();
+    this.gameMinutes = 8 * 60;
     this.tab = "alchemy";
     this.onlyAvailable = false;
     this.player = { x: 2000, y: 1500 };
@@ -28,6 +29,7 @@ export class GameState {
   snapshot() {
     return {
       coins: this.coins,
+      gameMinutes: this.gameMinutes,
       flowers: this.flowers,
       discoveredFlowers: [...this.discoveredFlowers],
       potions: this.potions,
@@ -57,6 +59,10 @@ export class GameState {
         throw new Error("The saved potion mix is not valid.");
       }
       this.coins = data.coins ?? 25;
+      this.gameMinutes =
+        Number.isFinite(data.gameMinutes) && data.gameMinutes >= 0
+          ? data.gameMinutes
+          : 8 * 60;
       this.flowers = data.flowers || {};
       this.potions = data.potions || [];
       this.crystals = data.crystals || {};
@@ -89,6 +95,10 @@ export class GameState {
     }
 
     this.coins = snapshot.coins;
+    this.gameMinutes =
+      Number.isFinite(snapshot.gameMinutes) && snapshot.gameMinutes >= 0
+        ? snapshot.gameMinutes
+        : 8 * 60;
     this.flowers = snapshot.flowers || {};
     this.discoveredFlowers = new Set(snapshot.discoveredFlowers || Object.keys(snapshot.flowers || {}));
     this.potions = snapshot.potions;

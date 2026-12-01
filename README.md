@@ -10,6 +10,14 @@ A peaceful 2D browser game about exploring, gathering flowers and crystals, craf
 
 Use `npm run build` to create a production build in `dist/`, or `npm run preview` to test that build locally.
 
+## Controls and world time
+
+- Move with WASD or the arrow keys, or tap/click the map to walk there.
+- Tap/click a flower or crystal to gather it.
+- Drag with the middle mouse button to pan; pinch on a touch screen to zoom from 50% to 400%.
+- Trees block movement, so walk around their canopies.
+- The game starts at 08:00. One real hour is one in-game day; 20:00–00:00 is moonlit night.
+
 ## Project layout
 
 - `index.html` contains the game page and modal markup.

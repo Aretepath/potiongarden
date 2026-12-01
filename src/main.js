@@ -36,6 +36,10 @@ class PotionGardenGame {
       rightMenu = document.getElementById("right-menu"),
       menuToggle = document.getElementById("menu-toggle");
     const flowerImages = new Map();
+    const gameDayRealTime = 60 * 60 * 1000,
+      minZoom = 0.5,
+      maxZoom = 4,
+      activeTouches = new Map();
     const {
       width: W,
       height: H,
@@ -59,6 +63,17 @@ class PotionGardenGame {
       ];
     let vw = 0,
       vh = 0,
+      zoom = 1,
+      cameraX = state.player.x,
+      cameraY = state.player.y,
+      cameraFollowsPlayer = true,
+      panPointerId = null,
+      panStart = null,
+      pinchStart = null,
+      suppressMapClickUntil = 0,
+      lastClockUpdate = performance.now(),
+      lastClockMinute = -1,
+      lastSavedGameHour = Math.floor(state.gameMinutes / 60),
       noticeTimer,
       celebrationTimer,
       transformTimer = null,
@@ -108,6 +123,70 @@ class PotionGardenGame {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       vw = r.width;
       vh = r.height;
+    }
+    function cameraView() {
+      const visibleWidth = vw / zoom,
+        visibleHeight = vh / zoom,
+        halfWidth = visibleWidth / 2,
+        halfHeight = visibleHeight / 2;
+      cameraX =
+        visibleWidth >= W
+          ? W / 2
+          : Math.max(halfWidth, Math.min(W - halfWidth, cameraX));
+      cameraY =
+        visibleHeight >= H
+          ? H / 2
+          : Math.max(halfHeight, Math.min(H - halfHeight, cameraY));
+      return {
+        sx: cameraX - halfWidth,
+        sy: cameraY - halfHeight,
+        visibleWidth,
+        visibleHeight,
+      };
+    }
+    function updateGameClock(now) {
+      const elapsed = Math.max(0, now - lastClockUpdate);
+      lastClockUpdate = now;
+      state.gameMinutes += (elapsed * 1440) / gameDayRealTime;
+      const totalMinutes = Math.floor(state.gameMinutes),
+        minuteOfDay = totalMinutes % 1440,
+        hour = Math.floor(minuteOfDay / 60),
+        minute = minuteOfDay % 60,
+        isNight = hour >= 20;
+      if (totalMinutes !== lastClockMinute) {
+        const day = Math.floor(totalMinutes / 1440) + 1,
+          time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
+          clock = document.getElementById("game-clock");
+        clock.textContent = `${isNight ? "🌙" : "☀️"} ${time} · Day ${day}`;
+        clock.classList.toggle("night", isNight);
+        clock.setAttribute(
+          "aria-label",
+          `Day ${day}, ${time}, ${isNight ? "moonlit night" : "daytime"}`,
+        );
+        lastClockMinute = totalMinutes;
+      }
+      const gameHour = Math.floor(state.gameMinutes / 60);
+      if (gameHour !== lastSavedGameHour) {
+        state.save();
+        lastSavedGameHour = gameHour;
+      }
+      return isNight;
+    }
+    function drawMoonlight() {
+      const radius = Math.max(vw, vh) * 0.9,
+        light = ctx.createRadialGradient(
+          vw / 2,
+          vh / 2,
+          radius * 0.08,
+          vw / 2,
+          vh / 2,
+          radius,
+        );
+      light.addColorStop(0, "rgba(12, 21, 54, 0.12)");
+      light.addColorStop(0.55, "rgba(12, 21, 54, 0.32)");
+      light.addColorStop(1, "rgba(12, 21, 54, 0.56)");
+      ctx.fillStyle = light;
+      ctx.fillRect(0, 0, vw, vh);
     }
     window.addEventListener("resize", resize);
     resize();
@@ -911,11 +990,17 @@ class PotionGardenGame {
       ctx.restore();
     }
     function draw(t) {
-      const sx = Math.max(0, Math.min(W - vw, state.player.x - vw / 2)),
-        sy = Math.max(0, Math.min(H - vh, state.player.y - vh / 2));
+      const isNight = updateGameClock(t);
+      if (cameraFollowsPlayer) {
+        cameraX = state.player.x;
+        cameraY = state.player.y;
+      }
+      const { sx, sy, visibleWidth, visibleHeight } = cameraView();
       ctx.clearRect(0, 0, vw, vh);
       ctx.save();
-      ctx.translate(-sx, -sy);
+      ctx.translate(vw / 2, vh / 2);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-cameraX, -cameraY);
       drawBiomeGround();
       drawTrail(() => {
         ctx.moveTo(-60, 800);
@@ -961,27 +1046,27 @@ class PotionGardenGame {
       decor.forEach((d) => {
         if (
           d.x > sx - 70 &&
-          d.x < sx + vw + 70 &&
+          d.x < sx + visibleWidth + 70 &&
           d.y > sy - 70 &&
-          d.y < sy + vh + 70
+          d.y < sy + visibleHeight + 70
         )
           drawDecor(d);
       });
       loreObjects.forEach((object) => {
         if (
           object.x > sx - 80 &&
-          object.x < sx + vw + 80 &&
+          object.x < sx + visibleWidth + 80 &&
           object.y > sy - 80 &&
-          object.y < sy + vh + 80
+          object.y < sy + visibleHeight + 80
         )
           drawLoreObject(object, t);
       });
       shops.forEach((s) => {
         if (
           s.x > sx - 150 &&
-          s.x < sx + vw + 150 &&
+          s.x < sx + visibleWidth + 150 &&
           s.y > sy - 150 &&
-          s.y < sy + vh + 150
+          s.y < sy + visibleHeight + 150
         )
           drawShop(s, shops.indexOf(s));
       });
@@ -989,9 +1074,9 @@ class PotionGardenGame {
         if (
           state.collected.has(n.id) ||
           n.x < sx - 50 ||
-          n.x > sx + vw + 50 ||
+          n.x > sx + visibleWidth + 50 ||
           n.y < sy - 50 ||
-          n.y > sy + vh + 50
+          n.y > sy + visibleHeight + 50
         )
           return;
         if (n.type === "crystal") drawCrystal(n, t);
@@ -1001,6 +1086,27 @@ class PotionGardenGame {
       if (state.riding && state.horseOwned) drawHorse();
       drawPlayer(state.riding && state.horseOwned, t);
       ctx.restore();
+      if (isNight) {
+        ctx.save();
+        drawMoonlight();
+        ctx.restore();
+        ctx.save();
+        ctx.translate(vw / 2, vh / 2);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-cameraX, -cameraY);
+        nodes.forEach((n) => {
+          if (
+            n.type === "flower" &&
+            !state.collected.has(n.id) &&
+            n.x > sx - 50 &&
+            n.x < sx + visibleWidth + 50 &&
+            n.y > sy - 50 &&
+            n.y < sy + visibleHeight + 50
+          )
+            drawFlower(n);
+        });
+        ctx.restore();
+      }
       const near = shops.find(
           (s) => Math.hypot(s.x - state.player.x, s.y - state.player.y) < 170,
         ),
@@ -1079,12 +1185,118 @@ class PotionGardenGame {
       }
       requestAnimationFrame(move);
     }
+    function updatePinchZoom() {
+      if (activeTouches.size < 2 || !pinchStart) return;
+      const points = [...activeTouches.values()].slice(0, 2),
+        midpointX =
+          (points[0].clientX + points[1].clientX) / 2 -
+          canvas.getBoundingClientRect().left,
+        midpointY =
+          (points[0].clientY + points[1].clientY) / 2 -
+          canvas.getBoundingClientRect().top,
+        distance = Math.hypot(
+          points[0].clientX - points[1].clientX,
+          points[0].clientY - points[1].clientY,
+        );
+      zoom = Math.max(
+        minZoom,
+        Math.min(maxZoom, (pinchStart.zoom * distance) / pinchStart.distance),
+      );
+      cameraX = pinchStart.worldX - (midpointX - vw / 2) / zoom;
+      cameraY = pinchStart.worldY - (midpointY - vh / 2) / zoom;
+      suppressMapClickUntil = performance.now() + 500;
+    }
+    function releaseMapPointer(event) {
+      if (event.pointerId === panPointerId) {
+        panPointerId = null;
+        panStart = null;
+        canvas.classList.remove("panning");
+        suppressMapClickUntil = performance.now() + 500;
+      }
+      if (activeTouches.has(event.pointerId)) {
+        activeTouches.delete(event.pointerId);
+        if (pinchStart) suppressMapClickUntil = performance.now() + 500;
+        if (activeTouches.size < 2) pinchStart = null;
+      }
+    }
+    canvas.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "mouse" && event.button === 1) {
+        event.preventDefault();
+        if (cameraFollowsPlayer) {
+          cameraX = state.player.x;
+          cameraY = state.player.y;
+        }
+        cameraFollowsPlayer = false;
+        panPointerId = event.pointerId;
+        panStart = {
+          clientX: event.clientX,
+          clientY: event.clientY,
+          cameraX,
+          cameraY,
+        };
+        canvas.classList.add("panning");
+        canvas.setPointerCapture(event.pointerId);
+        return;
+      }
+      if (event.pointerType !== "touch") return;
+      activeTouches.set(event.pointerId, {
+        clientX: event.clientX,
+        clientY: event.clientY,
+      });
+      canvas.setPointerCapture(event.pointerId);
+      if (activeTouches.size === 2) {
+        event.preventDefault();
+        if (cameraFollowsPlayer) {
+          cameraX = state.player.x;
+          cameraY = state.player.y;
+        }
+        cameraFollowsPlayer = false;
+        const points = [...activeTouches.values()],
+          midpointX =
+            (points[0].clientX + points[1].clientX) / 2 -
+            canvas.getBoundingClientRect().left,
+          midpointY =
+            (points[0].clientY + points[1].clientY) / 2 -
+            canvas.getBoundingClientRect().top,
+          { sx, sy } = cameraView();
+        pinchStart = {
+          distance: Math.max(
+            1,
+            Math.hypot(
+              points[0].clientX - points[1].clientX,
+              points[0].clientY - points[1].clientY,
+            ),
+          ),
+          zoom,
+          worldX: sx + midpointX / zoom,
+          worldY: sy + midpointY / zoom,
+        };
+        suppressMapClickUntil = performance.now() + 500;
+      }
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (event.pointerId === panPointerId && panStart) {
+        cameraX = panStart.cameraX - (event.clientX - panStart.clientX) / zoom;
+        cameraY = panStart.cameraY - (event.clientY - panStart.clientY) / zoom;
+        suppressMapClickUntil = performance.now() + 500;
+        return;
+      }
+      if (!activeTouches.has(event.pointerId)) return;
+      activeTouches.set(event.pointerId, {
+        clientX: event.clientX,
+        clientY: event.clientY,
+      });
+      updatePinchZoom();
+    });
+    canvas.addEventListener("pointerup", releaseMapPointer);
+    canvas.addEventListener("pointercancel", releaseMapPointer);
     canvas.addEventListener("click", (e) => {
+      if (performance.now() < suppressMapClickUntil) return;
       const rect = canvas.getBoundingClientRect(),
-        sx = Math.max(0, Math.min(W - vw, state.player.x - vw / 2)),
-        sy = Math.max(0, Math.min(H - vh, state.player.y - vh / 2));
-      const x = ((e.clientX - rect.left) * vw) / rect.width + sx,
-        y = ((e.clientY - rect.top) * vh) / rect.height + sy;
+        { sx, sy } = cameraView();
+      const x = sx + (e.clientX - rect.left) / zoom,
+        y = sy + (e.clientY - rect.top) / zoom;
+      cameraFollowsPlayer = true;
       const story = loreObjects
         .map((object) => ({
           object,
@@ -1113,7 +1325,7 @@ class PotionGardenGame {
       const target = nodes
         .filter((n) => !state.collected.has(n.id))
         .map((n) => ({ node: n, distance: Math.hypot(n.x - x, n.y - y) }))
-        .filter((item) => item.distance < 46)
+        .filter((item) => item.distance < 24)
         .sort((a, b) => a.distance - b.distance)[0];
       if (!target) {
         gathering = null;
@@ -1154,6 +1366,7 @@ class PotionGardenGame {
         return;
       if (movementCodes.includes(e.code)) {
         e.preventDefault();
+        cameraFollowsPlayer = true;
         keys[e.code] = true;
       } else if (e.code === "Space") {
         e.preventDefault();
@@ -1209,7 +1422,7 @@ class PotionGardenGame {
               const i = recipes.indexOf(r),
                 a = flowerCount(r.a),
                 b = flowerCount(r.b);
-              return `<div class="recipe"><div><strong>${r.name}</strong><small>${flowerEmoji(allFlowers[r.a])} ${a} + ${flowerEmoji(allFlowers[r.b])} ${b}${r.epic ? " · ✨ Epic chance" : ""}</small></div><button class="make" data-craft="${i}" ${state.transformation || state.mixing ? "disabled" : ""}>Mix</button></div>`;
+              return `<div class="recipe"><div><strong>${r.name}</strong><small>${flowerEmoji(allFlowers[r.a])} ${a} + ${flowerEmoji(allFlowers[r.b])} ${b}${r.epic ? " · ✨ Epic chance" : ""}</small></div><button class="make" data-craft="${i}" ${!hasIngredients(r) || state.transformation || state.mixing ? "disabled" : ""}>Mix</button></div>`;
             })
             .join("")
         : `<div class="empty">No recipes are ready yet. Gather the flowers shown in the recipes to start mixing! 🌼</div>`;
@@ -1847,7 +2060,7 @@ class PotionGardenGame {
     update();
     resumeTransformation();
     resumePotionMix();
-    draw();
+    draw(performance.now());
     move();
   }
 }
