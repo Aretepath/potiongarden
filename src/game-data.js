@@ -27,6 +27,11 @@ export const rarities = ["Common", "Rare", "Epic", "Legendary"];
 export const slots = ["Hat", "Scarf", "Coat", "Gloves", "Trousers", "Shoes"];
 export const prices = { Common: 20, Rare: 60, Epic: 150, Legendary: 350 };
 export const flowerRespawnGameMinutes = 60;
+export const housePrice = 5000;
+export const gardenCapacity = 200;
+export const gardenGrowthGameMinutes = 2 * 24 * 60;
+export const flowerBundleSize = 10;
+export const flowerBundlePrice = 50;
 export const clothingNames = {
   Hat: [
     "Daisy Hat", "Bluebell Beret", "Moonbeam Crown", "Sunshine Tiara",
@@ -69,3 +74,24 @@ export const recipes = potionNames.map((name, index) => ({
   b: recipePartner(index),
   epic: index % 5 === 2
 }));
+
+export function getQuestReward(itemType, itemName, quantity) {
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    throw new RangeError("Quest quantity must be a positive whole number.");
+  }
+  const itemIndex =
+    itemType === "flower"
+      ? allFlowers.indexOf(itemName)
+      : itemType === "potion"
+        ? recipes.findIndex((recipe) => recipe.name === itemName)
+        : -1;
+  if (itemIndex < 0) {
+    throw new RangeError("Quest item is not available in the garden.");
+  }
+  const tier =
+    itemIndex < 30 ? 1 : itemIndex < 45 ? 2 : itemIndex < 60 ? 3 : 4;
+  return {
+    xp: 20 + quantity * 10 * tier + 20 * (tier - 1),
+    gold: 20 + quantity * 12 * tier + 20 * (tier - 1),
+  };
+}

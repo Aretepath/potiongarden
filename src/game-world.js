@@ -35,6 +35,124 @@ export class GameWorld {
       { x: 3800, y: 2550, label: "Market Stall", icon: "🪙" },
       { x: 3340, y: 940, label: "Horse Stable", icon: "🐴" },
     ];
+    this.homeSite = {
+      x: 2690,
+      y: 1400,
+      width: 180,
+      height: 110,
+      gardenX: 2820,
+      gardenY: 1325,
+      columns: 20,
+      rows: 10,
+      spacingX: 12,
+      spacingY: 13,
+    };
+    this.characters = [
+      {
+        id: "mira",
+        name: "Mira",
+        role: "Meadow keeper",
+        x: 1590,
+        y: 1310,
+        coatColor: "#b86f58",
+        scarfColor: "#e9c765",
+        hairColor: "#563d39",
+        skinColor: "#edc19a",
+        dialogue:
+          "The four lands were once joined by a living rootway. It carried spring water beneath the hills, and the Listening Willow remembers the first bloom. Help me wake the meadow paths again.",
+        quest: {
+          id: "mira-sunpetals",
+          itemType: "flower",
+          itemName: "Sunpetal",
+          amount: 5,
+        },
+      },
+      {
+        id: "tovin",
+        name: "Tovin",
+        role: "Frostfield guide",
+        x: 14500,
+        y: 1700,
+        coatColor: "#547b9a",
+        scarfColor: "#d8edf0",
+        hairColor: "#4b4142",
+        skinColor: "#dcae8c",
+        dialogue:
+          "The aurora follows the old rootway from peak to peak. Frostlace catches its pale light, so our snow paths never disappear completely. Bring me a few blooms and I can mark a safer trail.",
+        quest: {
+          id: "tovin-frostlace",
+          itemType: "flower",
+          itemName: "Frostlace",
+          amount: 4,
+        },
+      },
+      {
+        id: "saffi",
+        name: "Saffi",
+        role: "Oasis brewer",
+        x: 4600,
+        y: 9300,
+        coatColor: "#c27b45",
+        scarfColor: "#6d9d76",
+        hairColor: "#573f31",
+        skinColor: "#bd815b",
+        dialogue:
+          "Mountain meltwater travels under the dunes and feeds our last spring. The old brewers made a cooling potion to protect the oasis through dry seasons. A few Desert Bell Coolers would help us share that recipe.",
+        quest: {
+          id: "saffi-desert-bells",
+          itemType: "potion",
+          itemName: "Desert Bell Cooler",
+          amount: 3,
+        },
+      },
+      {
+        id: "erynn",
+        name: "Erynn",
+        role: "Mountain archivist",
+        x: 15200,
+        y: 10000,
+        coatColor: "#76648e",
+        scarfColor: "#d6c6e7",
+        hairColor: "#403b4f",
+        skinColor: "#e2b396",
+        dialogue:
+          "The highest spring is hidden beneath these peaks. When starlight touched its water, the first crystals formed and carried the rootway's memory into every biome. Thunderbud Tonic helps us read that memory.",
+        quest: {
+          id: "erynn-thunderbud",
+          itemType: "potion",
+          itemName: "Thunderbud Tonic",
+          amount: 2,
+        },
+      },
+      {
+        id: "rowan",
+        name: "Rowan",
+        role: "Meadow builder",
+        x: 2460,
+        y: 1120,
+        coatColor: "#6f8e5c",
+        scarfColor: "#d9b866",
+        hairColor: "#5c4639",
+        skinColor: "#e8bb91",
+        dialogue:
+          "A little home beside the meadow path would make a fine place to grow your own flowers. I can build one on the garden plot for 5,000 gold.",
+        homeBroker: true,
+      },
+      {
+        id: "briar",
+        name: "Briar",
+        role: "Town flower trader",
+        x: 3940,
+        y: 2530,
+        coatColor: "#a76573",
+        scarfColor: "#e5c76d",
+        hairColor: "#51413d",
+        skinColor: "#edc19a",
+        dialogue:
+          "I trade with gardeners from every corner of the world. Bring me ten of one flower and I'll pay you 50 gold for the bundle.",
+        vendor: true,
+      },
+    ];
     this.biomeInfo = {
       meadow: {
         name: "Sunny Meadow",
@@ -63,7 +181,7 @@ export class GameWorld {
         x: 1710,
         y: 850,
         icon: "🌳",
-        radius: 48,
+        radius: 64,
         biome: "meadow",
         title: "The Listening Willow",
         story:
@@ -74,7 +192,7 @@ export class GameWorld {
         x: 950,
         y: 3060,
         icon: "🪨",
-        radius: 44,
+        radius: 64,
         biome: "meadow",
         title: "The Pondside Story Stone",
         story:
@@ -85,7 +203,7 @@ export class GameWorld {
         x: 13750,
         y: 1850,
         icon: "🔔",
-        radius: 45,
+        radius: 64,
         biome: "snow",
         title: "The Frostbell Arch",
         story:
@@ -96,7 +214,7 @@ export class GameWorld {
         x: 17300,
         y: 4920,
         icon: "🌌",
-        radius: 46,
+        radius: 64,
         biome: "snow",
         title: "The Aurora Lookout",
         story:
@@ -107,7 +225,7 @@ export class GameWorld {
         x: 3980,
         y: 8620,
         icon: "🏛️",
-        radius: 48,
+        radius: 64,
         biome: "sand",
         title: "The Sun Cup Arch",
         story:
@@ -118,7 +236,7 @@ export class GameWorld {
         x: 1820,
         y: 11100,
         icon: "💧",
-        radius: 46,
+        radius: 64,
         biome: "sand",
         title: "The Quiet Oasis",
         story:
@@ -129,7 +247,7 @@ export class GameWorld {
         x: 12800,
         y: 8860,
         icon: "🪨",
-        radius: 48,
+        radius: 64,
         biome: "mountain",
         title: "The Cloudstep Cairn",
         story:
@@ -140,7 +258,7 @@ export class GameWorld {
         x: 18050,
         y: 12400,
         icon: "🪺",
-        radius: 46,
+        radius: 64,
         biome: "mountain",
         title: "The Sky Nest",
         story:
@@ -230,7 +348,30 @@ export class GameWorld {
         : "meadow";
   }
 
-  isBlocked(x, y, fromX, fromY) {
+  isBlocked(x, y, fromX, fromY, houseOwned = false) {
+    for (const character of this.characters) {
+      if (
+        blockedByObject(
+          x,
+          y,
+          fromX,
+          fromY,
+          character.x,
+          character.y,
+          30,
+        )
+      )
+        return true;
+    }
+    if (houseOwned) {
+      const { x: houseX, y: houseY, width, height } = this.homeSite,
+        insideHouse = (pointX, pointY) =>
+          pointX > houseX - width / 2 &&
+          pointX < houseX + width / 2 &&
+          pointY > houseY - height / 2 &&
+          pointY < houseY + height / 2;
+      if (insideHouse(x, y) && !insideHouse(fromX, fromY)) return true;
+    }
     for (const object of this.loreObjects) {
       if (
         blockedByObject(

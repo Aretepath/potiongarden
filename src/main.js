@@ -4,7 +4,13 @@ import {
   biomeFlowerNames,
   clothingNames,
   crystals,
+  flowerBundlePrice,
+  flowerBundleSize,
   flowerRespawnGameMinutes,
+  gardenCapacity,
+  gardenGrowthGameMinutes,
+  getQuestReward,
+  housePrice,
   manualSaveKey,
   prices,
   rarities,
@@ -56,6 +62,8 @@ class PotionGardenGame {
       shops,
       biomeInfo,
       loreObjects,
+      characters,
+      homeSite,
     } = world;
     const keys = {},
       movementCodes = [
@@ -91,10 +99,24 @@ class PotionGardenGame {
       puddlePlayerIsIn = null,
       splash = null,
       walkTarget = null,
-      moving = false;
+      moving = false,
+      currentCharacter = null;
+    const characterModal = document.getElementById("character-modal");
     const rand = seededRandom;
     function gameSnapshot() {
       return state.snapshot();
+    }
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (character) => {
+        const entities = {
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        };
+        return entities[character];
+      });
     }
     function flowerIsTrampled(node) {
       return (
@@ -300,6 +322,7 @@ class PotionGardenGame {
           `Day ${day}, ${time}, ${isNight ? "moonlit night" : "daytime"}`,
         );
         lastClockMinute = totalMinutes;
+        if (state.tab === "home") refreshHomePanel();
       }
       const gameHour = Math.floor(state.gameMinutes / 60);
       if (gameHour !== lastSavedGameHour || weatherChanged) {
@@ -696,43 +719,503 @@ class PotionGardenGame {
       }
     }
     function drawLoreObject(object, t) {
-      const pulse = 0.5 + 0.12 * Math.sin(t / 500 + object.x),
+      const pulse = 0.55 + 0.18 * Math.sin(t / 430 + object.x * 0.01),
+        bob = Math.sin(t / 520 + object.y * 0.01) * 3,
         x = object.x,
-        y = object.y;
+        y = object.y,
+        color = {
+          meadow: "#e9c665",
+          snow: "#91dce7",
+          sand: "#f2ae54",
+          mountain: "#b9a2ed",
+        }[object.biome];
       ctx.save();
+      ctx.translate(x, y + bob);
       ctx.fillStyle = "#405e46";
       ctx.beginPath();
-      ctx.ellipse(x, y + 17, 42, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 39, 65, 17, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = pulse;
-      ctx.beginPath();
-      ctx.arc(x, y - 8, 38, 0, Math.PI * 2);
-      ctx.fillStyle = "#fff1b7";
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      ctx.beginPath();
-      ctx.arc(x, y - 8, 32, 0, Math.PI * 2);
-      ctx.fillStyle = "#f5e7bd";
-      ctx.strokeStyle = "#756442";
+      ctx.globalAlpha = 0.3 + pulse * 0.3;
+      ctx.strokeStyle = color;
       ctx.lineWidth = 3;
+      ctx.beginPath();
+      const ringProgress = (t / 1500) % 1;
+      ctx.ellipse(0, 34, 37 + ringProgress * 27, 8 + ringProgress * 5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#d9c28b";
+      ctx.strokeStyle = "#6b604b";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(0, 30, 55, 13, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.font = "43px system-ui";
-      ctx.fillText(object.icon, x, y - 7);
+      if (object.id === "listening-willow") {
+        ctx.fillStyle = "#86563a";
+        ctx.beginPath();
+        ctx.roundRect(-13, -35, 26, 67, [9, 9, 4, 4]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.lineWidth = 8;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#86563a";
+        ctx.beginPath();
+        ctx.moveTo(-2, -15);
+        ctx.quadraticCurveTo(-31, -42, -39, -57);
+        ctx.moveTo(2, -17);
+        ctx.quadraticCurveTo(32, -40, 40, -59);
+        ctx.stroke();
+        [
+          [-29, -53, 26, "#709665"],
+          [0, -68, 34, "#88aa69"],
+          [29, -53, 26, "#789c61"],
+          [-6, -45, 28, "#9ab976"],
+        ].forEach(([cx, cy, radius, leafColor]) => {
+          ctx.fillStyle = leafColor;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#526c4b";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+        for (let index = 0; index < 7; index++) {
+          const angle = (index / 7) * Math.PI * 2 + t / 1800,
+            fx = Math.cos(angle) * 47,
+            fy = -47 + Math.sin(angle) * 24;
+          ctx.fillStyle = index % 2 ? "#f5d875" : "#fff3c2";
+          ctx.beginPath();
+          ctx.arc(fx, fy, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (object.id === "pondside-story-stone") {
+        const stone = ctx.createLinearGradient(-34, -60, 34, 28);
+        stone.addColorStop(0, "#d5d2c0");
+        stone.addColorStop(0.55, "#898f83");
+        stone.addColorStop(1, "#58685d");
+        ctx.fillStyle = stone;
+        ctx.beginPath();
+        ctx.moveTo(-39, 25);
+        ctx.lineTo(-34, -23);
+        ctx.lineTo(-13, -57);
+        ctx.lineTo(13, -63);
+        ctx.lineTo(35, -29);
+        ctx.lineTo(40, 25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#bedfc5";
+        ctx.beginPath();
+        ctx.arc(0, -19, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#f8e9ae";
+        ctx.lineWidth = 3;
+        for (const radius of [23, 31]) {
+          ctx.beginPath();
+          ctx.ellipse(0, -19, radius, radius * 0.62, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (object.id === "frostbell-arch") {
+        ctx.strokeStyle = "#536f82";
+        ctx.lineWidth = 17;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-43, 26);
+        ctx.lineTo(-43, -22);
+        ctx.quadraticCurveTo(-42, -70, 0, -70);
+        ctx.quadraticCurveTo(42, -70, 43, -22);
+        ctx.lineTo(43, 26);
+        ctx.stroke();
+        ctx.strokeStyle = "#b4e7e8";
+        ctx.lineWidth = 9;
+        ctx.stroke();
+        ctx.strokeStyle = "#e5f7f1";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(0, -48);
+        ctx.rotate(Math.sin(t / 420) * 0.16);
+        ctx.fillStyle = "#f4d276";
+        ctx.beginPath();
+        ctx.moveTo(-13, -6);
+        ctx.quadraticCurveTo(-12, 3, -8, 9);
+        ctx.lineTo(8, 9);
+        ctx.quadraticCurveTo(12, 3, 13, -6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#806444";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, -6, 13, Math.PI, 0);
+        ctx.stroke();
+        ctx.restore();
+      } else if (object.id === "aurora-lookout") {
+        for (let band = 0; band < 3; band++) {
+          ctx.globalAlpha = 0.38 + pulse * 0.25;
+          ctx.strokeStyle = ["#92ded0", "#a9b5ed", "#f0ca78"][band];
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.ellipse(0, -38, 48 - band * 7, 26 + band * 2, band * 0.25, Math.PI * 1.08, Math.PI * 1.92);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#647b76";
+        ctx.beginPath();
+        ctx.moveTo(-47, 28);
+        ctx.lineTo(-28, -11);
+        ctx.lineTo(-12, 9);
+        ctx.lineTo(7, -28);
+        ctx.lineTo(31, 10);
+        ctx.lineTo(43, -4);
+        ctx.lineTo(53, 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#435852";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#f5d984";
+        ctx.beginPath();
+        ctx.arc(7, -28, 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (object.id === "sun-cup-arch") {
+        const sand = ctx.createLinearGradient(-45, -60, 45, 25);
+        sand.addColorStop(0, "#efd097");
+        sand.addColorStop(1, "#ad7744");
+        ctx.fillStyle = sand;
+        ctx.strokeStyle = "#755337";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-43, 28);
+        ctx.lineTo(-43, -18);
+        ctx.quadraticCurveTo(-42, -67, 0, -67);
+        ctx.quadraticCurveTo(42, -67, 43, -18);
+        ctx.lineTo(43, 28);
+        ctx.lineTo(23, 28);
+        ctx.lineTo(23, -18);
+        ctx.quadraticCurveTo(22, -43, 0, -43);
+        ctx.quadraticCurveTo(-22, -43, -23, -18);
+        ctx.lineTo(-23, 28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#f4d577";
+        ctx.beginPath();
+        ctx.arc(0, -47, 9 + pulse * 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (object.id === "quiet-oasis") {
+        ctx.fillStyle = "#638b69";
+        ctx.beginPath();
+        ctx.ellipse(0, 21, 49, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const water = ctx.createLinearGradient(0, 4, 0, 39);
+        water.addColorStop(0, "#a9e3d5");
+        water.addColorStop(1, "#4c9fa0");
+        ctx.fillStyle = water;
+        ctx.beginPath();
+        ctx.ellipse(0, 17, 39, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#e3fff1";
+        ctx.lineWidth = 2;
+        for (let ripple = 0; ripple < 3; ripple++) {
+          const width = 8 + ((t / 55 + ripple * 13) % 29);
+          ctx.globalAlpha = 1 - width / 40;
+          ctx.beginPath();
+          ctx.ellipse(0, 15, width, 3 + width * 0.13, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#f4d577";
+        ctx.beginPath();
+        ctx.arc(0, -26 + Math.sin(t / 260) * 5, 8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (object.id === "cloudstep-cairn") {
+        const stones = [
+          [-1, 13, 39, 20, "#778b83"],
+          [0, -5, 32, 18, "#a3b4a9"],
+          [-2, -22, 23, 16, "#738a80"],
+          [0, -39, 14, 14, "#b8c5a5"],
+        ];
+        stones.forEach(([cx, cy, width, height, stoneColor]) => {
+          ctx.fillStyle = stoneColor;
+          ctx.beginPath();
+          ctx.ellipse(cx, cy, width / 2, height / 2, -0.08, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#495e58";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+        ctx.fillStyle = "#e6d58d";
+        ctx.beginPath();
+        ctx.moveTo(0, -70);
+        ctx.lineTo(10, -48);
+        ctx.lineTo(0, -40);
+        ctx.lineTo(-10, -48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = "#654c3d";
+        ctx.lineWidth = 8;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-49, 23);
+        ctx.quadraticCurveTo(-20, 10, 4, 17);
+        ctx.quadraticCurveTo(27, 24, 49, 8);
+        ctx.stroke();
+        ctx.fillStyle = "#aa774c";
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 43, 23, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#634634";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = "#e2c78e";
+        ctx.beginPath();
+        ctx.ellipse(0, -10, 32, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        for (const side of [-1, 1]) {
+          ctx.fillStyle = side < 0 ? "#d9e8e2" : "#ecd194";
+          ctx.beginPath();
+          ctx.ellipse(side * 11, -16, 7, 10, side * -0.18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#6d5943";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      }
+      ctx.globalAlpha = 0.65 + pulse * 0.35;
+      ctx.fillStyle = "#fff2bc";
+      for (let index = 0; index < 4; index++) {
+        const angle = t / 900 + (index * Math.PI) / 2,
+          sx = Math.cos(angle) * 53,
+          sy = -35 + Math.sin(angle) * 22;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
       ctx.fillStyle = "#fff4d8";
       ctx.strokeStyle = "#6a5433";
       ctx.lineWidth = 2;
+      ctx.font = "bold 11px system-ui";
+      ctx.textAlign = "center";
+      const labelWidth = Math.max(72, ctx.measureText(object.title).width + 20);
       ctx.beginPath();
-      ctx.roundRect(x - 29, y + 27, 58, 18, 6);
+      ctx.roundRect(-labelWidth / 2, 45, labelWidth, 20, 7);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#526b49";
-      ctx.font = "900 10px system-ui";
-      ctx.fillText("READ", x, y + 36);
+      ctx.fillText(object.title, 0, 55);
       ctx.textBaseline = "alphabetic";
       ctx.restore();
+    }
+    function renderCharacterDialog() {
+      if (!currentCharacter) return;
+      document.getElementById("character-name").textContent =
+        currentCharacter.name;
+      document.getElementById("character-role").textContent =
+        currentCharacter.role;
+      document.getElementById("character-dialogue").textContent =
+        currentCharacter.dialogue;
+      const portrait = document.getElementById("character-portrait"),
+        task = document.getElementById("character-task"),
+        taskTitle = document.getElementById("character-task-title"),
+        taskCopy = document.getElementById("character-task-copy"),
+        taskProgress = document.getElementById("character-task-progress"),
+        taskReward = document.getElementById("character-task-reward"),
+        taskAction = document.getElementById("character-task-action"),
+        gardenAction = document.getElementById("character-open-garden"),
+        vendorItems = document.getElementById("character-vendor-items");
+      portrait.textContent = currentCharacter.name.slice(0, 1);
+      portrait.style.backgroundColor = currentCharacter.coatColor;
+      task.hidden = false;
+      taskAction.hidden = true;
+      taskAction.disabled = false;
+      gardenAction.hidden = true;
+      vendorItems.hidden = true;
+      vendorItems.innerHTML = "";
+
+      if (currentCharacter.vendor) {
+        const availableFlowers = Object.entries(state.flowers).filter(
+          ([, count]) => count >= flowerBundleSize,
+        );
+        taskTitle.textContent = "Flower trader";
+        taskCopy.textContent = `Sell a bundle of ${flowerBundleSize} matching flowers for ${flowerBundlePrice} gold.`;
+        taskProgress.textContent = "Your gathered bag is checked for bundles.";
+        taskReward.textContent = "Every bundle must contain the same flower.";
+        vendorItems.hidden = false;
+        vendorItems.innerHTML = availableFlowers.length
+          ? availableFlowers
+              .map(
+                ([flower, count]) =>
+                  `<div class="garden-seed-row"><span class="name">${allFlowers.includes(flower) || variants.includes(flower) ? flowerEmoji(flower) : "🌼"} ${escapeHtml(flower)} · ×${count}</span><button class="action" data-sell-flowers="${escapeHtml(flower)}">Sell ${flowerBundleSize} · ${flowerBundlePrice}g</button></div>`,
+              )
+              .join("")
+          : `<div class="empty">Gather ${flowerBundleSize} of the same flower to sell a bundle.</div>`;
+      } else if (currentCharacter.homeBroker) {
+        if (state.houseOwned) {
+          taskTitle.textContent = "Your meadow home";
+          taskCopy.textContent =
+            "Your house is built. Gather flowers for seeds, then plant them in the garden.";
+          taskProgress.textContent = `${state.gardenPlants.length}/${gardenCapacity} garden spaces filled`;
+          taskReward.textContent = "";
+          gardenAction.hidden = false;
+        } else {
+          taskTitle.textContent = "Build a home";
+          taskCopy.textContent =
+            "Rowan can build a home on the fixed meadow lot. Its garden can hold up to 200 flowers.";
+          taskProgress.textContent = `Your gold: ${state.coins} · House price: ${housePrice}`;
+          taskReward.textContent = "Garden flowers grow in two in-game days.";
+          taskAction.textContent = `Buy house · ${housePrice} gold`;
+          taskAction.disabled = state.coins < housePrice;
+          taskAction.hidden = false;
+        }
+      } else {
+        const quest = currentCharacter.quest,
+          progress = state.quests[quest.id],
+          reward = getQuestReward(
+            quest.itemType,
+            quest.itemName,
+            quest.amount,
+          ),
+          verb = quest.itemType === "flower" ? "Collect" : "Brew";
+        taskTitle.textContent =
+          progress?.status === "complete"
+            ? "Quest complete"
+            : progress
+              ? "Quest in progress"
+              : "A new quest";
+        taskCopy.textContent = `${verb} ${quest.amount} ${quest.itemName}.`;
+        taskProgress.textContent = progress
+          ? `${progress.progress}/${quest.amount} ${quest.itemName}${progress.status === "complete" ? " · Complete" : ""}`
+          : "Progress starts after you accept this quest.";
+        taskReward.textContent = `Reward: ${reward.xp} XP and ${reward.gold} gold`;
+        if (!progress) {
+          taskAction.textContent = "Accept quest";
+          taskAction.hidden = false;
+        }
+      }
+      characterModal.hidden = false;
+    }
+    function openCharacter(character) {
+      stopMovement();
+      gathering = null;
+      currentCharacter = character;
+      renderCharacterDialog();
+      document.getElementById("character-close").focus();
+    }
+    function closeCharacter() {
+      characterModal.hidden = true;
+      currentCharacter = null;
+      canvas.focus();
+    }
+    function buyHouse() {
+      if (state.houseOwned) {
+        tell("You already have a home.");
+        return;
+      }
+      if (state.coins < housePrice) {
+        tell(`You need ${housePrice} gold to build a house.`);
+        renderCharacterDialog();
+        return;
+      }
+      state.coins -= housePrice;
+      state.houseOwned = true;
+      celebrate(
+        "clothes",
+        "Home sweet home!",
+        "Your meadow house and garden are ready.",
+        "⌂",
+      );
+      update();
+      renderCharacterDialog();
+    }
+    function sellFlowerBundle(flower) {
+      if (!state.sellFlowerBundle(flower)) {
+        tell(`Collect ${flowerBundleSize} ${flower} first.`);
+        renderCharacterDialog();
+        return;
+      }
+      celebrate(
+        "coins",
+        "Flower bundle sold!",
+        `+${flowerBundlePrice} gold`,
+        "🪙",
+      );
+      update();
+      renderCharacterDialog();
+      tell(`Sold ${flowerBundleSize} ${flower} for ${flowerBundlePrice} gold.`);
+    }
+    function recordQuestProgress(itemType, itemName, amount = 1) {
+      let changed = false;
+      characters.forEach((character) => {
+        const quest = character.quest;
+        if (
+          !quest ||
+          quest.itemType !== itemType ||
+          quest.itemName !== itemName
+        )
+          return;
+        const result = state.advanceQuest(
+          quest.id,
+          amount,
+          quest.amount,
+        );
+        if (!result) return;
+        changed = true;
+        if (result.completed) {
+          const reward = getQuestReward(
+              quest.itemType,
+              quest.itemName,
+              quest.amount,
+            ),
+            xpEarned = state.level >= MAX_LEVEL ? 0 : reward.xp,
+          levelsGained = state.earnExperience(reward.xp);
+          state.coins += reward.gold;
+          celebrate(
+            "coins",
+            "Quest complete!",
+            `+${xpEarned} XP · +${reward.gold} gold${levelsGained ? ` · Level ${state.level}` : ""}`,
+            "✦",
+          );
+          tell(
+            `Quest complete! +${xpEarned} XP and +${reward.gold} gold.`,
+          );
+        } else
+          tell(
+            `${character.name}'s quest: ${result.progress}/${quest.amount} ${quest.itemName}.`,
+          );
+      });
+      if (changed) {
+        updateHeader();
+        save();
+        if (state.tab === "home") refreshHomePanel();
+        if (!characterModal.hidden) renderCharacterDialog();
+      }
+    }
+    function refreshHomePanel() {
+      if (state.tab !== "home") return;
+      const scrollTop = panel.scrollTop;
+      panel.innerHTML = renderHome();
+      panel.scrollTop = scrollTop;
+    }
+    function approachCharacter(character) {
+      const distance = Math.hypot(
+        character.x - state.player.x,
+        character.y - state.player.y,
+      );
+      cameraFollowsPlayer = true;
+      if (distance > 155) {
+        gathering = null;
+        walkTarget = {
+          x: character.x,
+          y: character.y,
+          stopDistance: 105,
+          character,
+        };
+        tell(`Walking to speak with ${character.name}...`);
+      } else openCharacter(character);
     }
     function openLore(object) {
       stopMovement();
@@ -922,6 +1405,211 @@ class PotionGardenGame {
       ctx.font = "bold 11px system-ui";
       ctx.fillText(s.label, x + 5, y - 68);
       ctx.textBaseline = "alphabetic";
+    }
+    function drawCharacter(character) {
+      const { x, y } = character;
+      ctx.fillStyle = "#385b4370";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 20, 20, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#503e38";
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = "round";
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(x + side * 6, y + 12);
+        ctx.lineTo(x + side * 7, y + 24);
+        ctx.strokeStyle = "#503e38";
+        ctx.lineWidth = 7;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x + side * 6, y + 12);
+        ctx.lineTo(x + side * 7, y + 23);
+        ctx.strokeStyle = "#e9cba1";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+      ctx.fillStyle = character.coatColor;
+      ctx.strokeStyle = "#503e38";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(x - 14, y - 15, 28, 32, [8, 8, 4, 4]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = character.scarfColor;
+      ctx.beginPath();
+      ctx.roundRect(x - 13, y - 17, 26, 7, 3);
+      ctx.fill();
+      ctx.stroke();
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(x + side * 11, y - 9);
+        ctx.lineTo(x + side * 16, y + 7);
+        ctx.strokeStyle = "#503e38";
+        ctx.lineWidth = 7;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x + side * 11, y - 9);
+        ctx.lineTo(x + side * 16, y + 6);
+        ctx.strokeStyle = character.coatColor;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+      ctx.fillStyle = character.skinColor;
+      ctx.strokeStyle = "#503e38";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y - 30, 13, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = character.hairColor;
+      ctx.beginPath();
+      ctx.moveTo(x - 13, y - 31);
+      ctx.quadraticCurveTo(x - 13, y - 48, x, y - 45);
+      ctx.quadraticCurveTo(x + 14, y - 45, x + 13, y - 30);
+      ctx.quadraticCurveTo(x + 4, y - 37, x - 4, y - 31);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fffdf3";
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(x + side * 4, y - 30, 2.5, 3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#354a45";
+        ctx.beginPath();
+        ctx.arc(x + side * 4, y - 30, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fffdf3";
+      }
+      ctx.fillStyle = "#fff4d5";
+      ctx.strokeStyle = "#594d45";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x - 34, y - 67, 68, 18, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#3e5a48";
+      ctx.font = "bold 11px system-ui";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(character.name, x, y - 58);
+      if (character.vendor) {
+        ctx.fillStyle = "#fff1c8";
+        ctx.strokeStyle = "#8b6842";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x - 39, y - 88, 78, 16, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#765332";
+        ctx.font = "900 8px system-ui";
+        ctx.fillText("FLOWER TRADE", x, y - 80);
+        ctx.fillStyle = "#a87149";
+        ctx.beginPath();
+        ctx.roundRect(x + 12, y + 3, 14, 11, [2, 2, 5, 5]);
+        ctx.fill();
+        ctx.strokeStyle = "#694d38";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.strokeStyle = "#62844e";
+        ctx.lineWidth = 1.5;
+        for (const side of [-1, 0, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(x + 18, y + 5);
+          ctx.lineTo(x + 18 + side * 4, y - 1 - Math.abs(side) * 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#e9c665";
+        ctx.beginPath();
+        ctx.arc(x + 18, y + 4, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.textBaseline = "alphabetic";
+    }
+    function drawHome() {
+      const {
+        x,
+        y,
+        gardenX,
+        gardenY,
+        columns,
+        rows,
+        spacingX,
+        spacingY,
+      } = homeSite;
+      ctx.fillStyle = "#385b4370";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 44, 115, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff1c8";
+      ctx.strokeStyle = "#594d45";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(x - 76, y - 25, 152, 72, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ad6654";
+      ctx.beginPath();
+      ctx.moveTo(x - 92, y - 19);
+      ctx.lineTo(x - 4, y - 82);
+      ctx.quadraticCurveTo(x, y - 86, x + 4, y - 82);
+      ctx.lineTo(x + 92, y - 19);
+      ctx.quadraticCurveTo(x, y - 7, x - 92, y - 19);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#9c684c";
+      ctx.beginPath();
+      ctx.roundRect(x - 17, y + 1, 34, 46, [9, 9, 2, 2]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#8ac6c0";
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.roundRect(x + side * 40 - 9, y - 3, 18, 20, 4);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#5f7c4c";
+      ctx.beginPath();
+      ctx.roundRect(
+        gardenX - 10,
+        gardenY - 12,
+        columns * spacingX + 8,
+        rows * spacingY + 13,
+        10,
+      );
+      ctx.fill();
+      ctx.fillStyle = "#9b7955";
+      ctx.beginPath();
+      ctx.roundRect(
+        gardenX - 6,
+        gardenY - 8,
+        columns * spacingX,
+        rows * spacingY + 5,
+        7,
+      );
+      ctx.fill();
+      state.gardenPlants.forEach((plant, index) => {
+        const progress = Math.min(
+            1,
+            Math.max(
+              0,
+              (state.gameMinutes - plant.plantedAt) / gardenGrowthGameMinutes,
+            ),
+          ),
+          px = gardenX + (index % columns) * spacingX,
+          py = gardenY + Math.floor(index / columns) * spacingY,
+          image = flowerImage({ flower: plant.flower });
+        if (image.complete && image.naturalWidth) {
+          ctx.save();
+          ctx.globalAlpha = 0.45 + progress * 0.55;
+          const size = 8 + progress * 9;
+          ctx.drawImage(image, px - size / 2, py - size / 2, size, size);
+          ctx.restore();
+        }
+      });
     }
     function drawHorse(t) {
       const x = state.player.x,
@@ -1794,7 +2482,9 @@ class PotionGardenGame {
         if (node.type === "flower") {
           const name = node.flower;
           state.flowers[name] = (state.flowers[name] || 0) + 1;
+          state.seeds[name] = (state.seeds[name] || 0) + 1;
           state.discoveredFlowers.add(name);
+          recordQuestProgress("flower", name);
           tell("Picked a " + name + "! 🌸");
           awardExperience(4, "Flower gathered");
         } else {
@@ -1902,10 +2592,10 @@ class PotionGardenGame {
       });
       loreObjects.forEach((object) => {
         if (
-          object.x > sx - 80 &&
-          object.x < sx + visibleWidth + 80 &&
-          object.y > sy - 80 &&
-          object.y < sy + visibleHeight + 80
+          object.x > sx - 110 &&
+          object.x < sx + visibleWidth + 110 &&
+          object.y > sy - 110 &&
+          object.y < sy + visibleHeight + 110
         )
           drawLoreObject(object, t);
       });
@@ -1917,6 +2607,16 @@ class PotionGardenGame {
           s.y < sy + visibleHeight + 150
         )
           drawShop(s, shops.indexOf(s));
+      });
+      if (state.houseOwned) drawHome();
+      characters.forEach((character) => {
+        if (
+          character.x > sx - 55 &&
+          character.x < sx + visibleWidth + 55 &&
+          character.y > sy - 80 &&
+          character.y < sy + visibleHeight + 55
+        )
+          drawCharacter(character);
       });
       nodes.forEach((n) => {
         if (
@@ -1963,6 +2663,13 @@ class PotionGardenGame {
       const near = shops.find(
           (s) => Math.hypot(s.x - state.player.x, s.y - state.player.y) < 170,
         ),
+        nearCharacter = characters.find(
+          (character) =>
+            Math.hypot(
+              character.x - state.player.x,
+              character.y - state.player.y,
+            ) < 125,
+        ),
         storyNear = loreObjects.find(
           (object) =>
             Math.hypot(object.x - state.player.x, object.y - state.player.y) <
@@ -1971,6 +2678,8 @@ class PotionGardenGame {
         biome = world.biomeAt(state.player.x, state.player.y);
       document.getElementById("location").textContent = near
         ? "📍 " + near.label
+        : nearCharacter
+          ? "👋 " + nearCharacter.name
         : storyNear
           ? "📖 " + storyNear.title
           : biome === "meadow" &&
@@ -2010,6 +2719,8 @@ class PotionGardenGame {
               gathering = { id: target.nodeId, started: performance.now() };
           } else if (target.story) {
             openLore(target.story);
+          } else if (target.character) {
+            openCharacter(target.character);
           }
         } else {
           dx = walkTarget.x - state.player.x;
@@ -2024,8 +2735,17 @@ class PotionGardenGame {
           oldY = state.player.y,
           nextX = Math.max(35, Math.min(W - 35, oldX + (dx / l) * speed)),
           nextY = Math.max(35, Math.min(H - 35, oldY + (dy / l) * speed));
-        if (!world.isBlocked(nextX, oldY, oldX, oldY)) state.player.x = nextX;
-        if (!world.isBlocked(state.player.x, nextY, state.player.x, oldY))
+        if (!world.isBlocked(nextX, oldY, oldX, oldY, state.houseOwned))
+          state.player.x = nextX;
+        if (
+          !world.isBlocked(
+            state.player.x,
+            nextY,
+            state.player.x,
+            oldY,
+            state.houseOwned,
+          )
+        )
           state.player.y = nextY;
         moving = state.player.x !== oldX || state.player.y !== oldY;
         if (moving)
@@ -2154,12 +2874,35 @@ class PotionGardenGame {
       const x = sx + (e.clientX - rect.left) / zoom,
         y = sy + (e.clientY - rect.top) / zoom;
       cameraFollowsPlayer = true;
+      const character = characters
+        .map((person) => ({
+          person,
+          distance: Math.hypot(person.x - x, person.y - y),
+        }))
+        .filter((item) => item.distance < 48)
+        .sort((a, b) => a.distance - b.distance)[0];
+      if (character) {
+        approachCharacter(character.person);
+        return;
+      }
+      if (
+        state.houseOwned &&
+        x >= homeSite.gardenX - 18 &&
+        x <= homeSite.gardenX + homeSite.columns * homeSite.spacingX &&
+        y >= homeSite.gardenY - 18 &&
+        y <=
+          homeSite.gardenY + homeSite.rows * homeSite.spacingY
+      ) {
+        setActiveTab("home");
+        update();
+        return;
+      }
       const story = loreObjects
         .map((object) => ({
           object,
           distance: Math.hypot(object.x - x, object.y - y),
         }))
-        .filter((item) => item.distance < 48)
+        .filter((item) => item.distance < item.object.radius + 24)
         .sort((a, b) => a.distance - b.distance)[0];
       if (story) {
         const distance = Math.hypot(
@@ -2349,6 +3092,7 @@ class PotionGardenGame {
           );
         if (existing) existing.qty++;
         else state.potions.push({ name: recipe.name, epic, qty: 1 });
+        recordQuestProgress("potion", recipe.name);
         celebrate(
           "potion",
           epic ? "Epic potion!" : "Potion mixed!",
@@ -2633,6 +3377,76 @@ class PotionGardenGame {
     function renderStable() {
       return `<h2>🐴 Meadow Stable</h2><p class="sub">Meet a trusty horse to explore the garden together. Riding doubles Layla's walking speed.</p><div class="section-title">Stable</div>${state.horseOwned ? `<div class="card"><div class="cardhead"><span>🌟 Your horse</span><span class="rarity rare">BEST FRIEND</span></div><p>Your horse is ready for an adventure. Ride to travel twice as fast!</p><button class="action" data-toggle-riding>${state.riding ? "Get off and walk" : "🐎 Saddle up and ride"}</button></div>` : `<div class="card"><div class="cardhead"><span>🐴 Meadow horse</span><span class="rarity epic">SPECIAL</span></div><p>A gentle horse who will carry Layla around the garden at double speed.</p><p><strong>600 coins</strong> · No outfit requirements.</p>${atStable() ? "" : `<p>Visit the Horse Stable on the map to buy your horse.</p>`}<button class="action" data-buy-horse ${!atStable() || state.coins < 600 ? "disabled" : ""}>Buy horse · 🪙 600</button></div>`}<div class="section-title">Your coins</div><div class="empty">You have 🪙 ${state.coins}. ${state.coins < 600 && !state.horseOwned ? "Sell potions at the market to save up for a horse." : ""}</div>`;
     }
+    function renderHome() {
+      const questCards = characters
+          .filter((character) => character.quest)
+          .map(({ name, quest }) => {
+            const progress = state.quests[quest.id],
+              reward = getQuestReward(
+                quest.itemType,
+                quest.itemName,
+                quest.amount,
+              );
+            return `<div class="quest-card"><strong>${name} · ${quest.itemName}</strong><p>${progress ? `${progress.progress}/${quest.amount} ${quest.itemName} · ${progress.status === "complete" ? "Complete" : "In progress"}` : "Not accepted yet · Talk to this character on the map."}</p><p>Reward: ${reward.xp} XP and ${reward.gold} gold</p></div>`;
+          })
+          .join(""),
+        seeds = Object.entries(state.seeds).filter(([, count]) => count > 0),
+        plantsByFlower = new Map();
+      state.gardenPlants.forEach((plant) => {
+        const group = plantsByFlower.get(plant.flower) || [];
+        group.push(plant);
+        plantsByFlower.set(plant.flower, group);
+      });
+      const plantRows = [...plantsByFlower.entries()]
+        .map(([flower, plants]) => {
+          const mature = plants.filter(
+              (plant) =>
+                plant.plantedAt + gardenGrowthGameMinutes <= state.gameMinutes,
+            ).length,
+            earliest = Math.min(...plants.map((plant) => plant.plantedAt)),
+            progress = Math.floor(
+              Math.min(
+                1,
+                Math.max(
+                  0,
+                  (state.gameMinutes - earliest) / gardenGrowthGameMinutes,
+                ),
+              ) * 100,
+            );
+          return `<div class="garden-plant-row"><div class="garden-plant-info"><div><span class="name">${flowerEmoji(flower)} ${escapeHtml(flower)}</span><span class="garden-plant-count">${mature} ready · ${plants.length} planted</span></div><div class="garden-progress" role="progressbar" aria-label="${escapeHtml(flower)} garden growth" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><div class="garden-progress-fill" style="width:${progress}%"></div></div></div><button class="action" data-harvest-garden="${escapeHtml(flower)}" ${mature ? "" : "disabled"}>Harvest${mature ? ` · ${mature}` : ""}</button></div>`;
+        })
+        .join("");
+      return `<h2>🏡 Home & Garden</h2><p class="sub">Your seed bag and garden live here, separate from your wildflower collection.</p><div class="section-title">Your home</div>${state.houseOwned ? `<div class="empty">Your meadow home is built. Garden: ${state.gardenPlants.length}/${gardenCapacity} spaces · Gold: ${state.coins}</div>` : `<div class="empty">Meet Rowan at the meadow plot to build a home for ${housePrice} gold. Your seeds are saved until then.</div>`}<div class="section-title">Quests</div>${questCards}<div class="section-title">Flower seeds (${seeds.reduce((total, [, count]) => total + count, 0)})</div>${seeds.length ? `<div class="garden-seed-list">${seeds.map(([flower, count]) => `<div class="garden-seed-row"><span class="name">${flowerEmoji(flower)} ${escapeHtml(flower)} · ×${count}</span><button class="action" data-plant="${escapeHtml(flower)}" ${!state.houseOwned || state.gardenPlants.length >= gardenCapacity ? "disabled" : ""}>Plant one</button></div>`).join("")}</div>` : `<div class="empty">Gather wild flowers or harvest your garden to collect seeds.</div>`}<div class="section-title">Garden flowers · ${state.gardenPlants.length}/${gardenCapacity}</div>${state.houseOwned ? plantRows || `<div class="empty">Your garden is empty. Plant a seed and it will be ready in two in-game days.</div>` : `<div class="empty">Build your home to unlock the 200-plot garden.</div>`}`;
+    }
+    function plantGardenSeed(flower) {
+      const result = state.plantGardenSeed(flower, state.gameMinutes);
+      if (result !== "planted") {
+        tell(
+          result === "no-house"
+            ? "Build your meadow home before planting seeds."
+            : result === "full"
+              ? "Your garden is full. Harvest a flower before planting more."
+              : "You don't have that flower seed.",
+        );
+        return;
+      }
+      tell(`${flower} planted! It will be ready in two in-game days.`);
+      update();
+    }
+    function harvestGardenFlowers(flower) {
+      const harvested = state.harvestGardenFlowers(flower, state.gameMinutes);
+      if (!harvested) {
+        tell(`${flower} is still growing.`);
+        return;
+      }
+      state.flowers[flower] = (state.flowers[flower] || 0) + harvested;
+      state.seeds[flower] = (state.seeds[flower] || 0) + harvested;
+      state.discoveredFlowers.add(flower);
+      recordQuestProgress("flower", flower, harvested);
+      awardExperience(harvested * 4, "Garden flowers harvested");
+      tell(`Harvested ${harvested} ${flower}${harvested === 1 ? "" : "s"} and collected ${harvested} seeds.`);
+      update();
+    }
     function update() {
       updateHeader();
       panel.innerHTML =
@@ -2640,6 +3454,8 @@ class PotionGardenGame {
           ? renderAlchemy()
           : state.tab === "market"
             ? renderMarket()
+            : state.tab === "home"
+              ? renderHome()
             : state.tab === "clothes"
               ? renderClothes()
               : state.tab === "stable"
@@ -2768,10 +3584,7 @@ class PotionGardenGame {
     }
     document.querySelectorAll(".tab").forEach((b) =>
       b.addEventListener("click", () => {
-        state.tab = b.dataset.tab;
-        document
-          .querySelectorAll(".tab")
-          .forEach((x) => x.classList.toggle("active", x === b));
+        setActiveTab(b.dataset.tab);
         update();
       }),
     );
@@ -2811,9 +3624,39 @@ class PotionGardenGame {
     document.getElementById("lore-modal").addEventListener("click", (e) => {
       if (e.target.closest("[data-close-lore]")) closeLore();
     });
+    characterModal.addEventListener("click", (e) => {
+      if (e.target.closest("[data-close-character]")) {
+        closeCharacter();
+        return;
+      }
+      if (e.target.closest("#character-open-garden")) {
+        closeCharacter();
+        setActiveTab("home");
+        update();
+        return;
+      }
+      const flowerSale = e.target.closest("[data-sell-flowers]");
+      if (flowerSale) {
+        sellFlowerBundle(flowerSale.dataset.sellFlowers);
+        return;
+      }
+      if (!e.target.closest("#character-task-action") || !currentCharacter)
+        return;
+      if (currentCharacter.homeBroker) {
+        buyHouse();
+        return;
+      }
+      const quest = currentCharacter.quest;
+      if (quest && state.acceptQuest(quest.id)) {
+        tell(`${currentCharacter.name}'s quest accepted!`);
+        update();
+        renderCharacterDialog();
+      }
+    });
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (!document.getElementById("bag-modal").hidden) closeBag();
+        else if (!characterModal.hidden) closeCharacter();
         else if (!document.getElementById("lore-modal").hidden) closeLore();
         else if (!document.getElementById("game-menu-modal").hidden)
           closeGameMenu();
@@ -2830,6 +3673,16 @@ class PotionGardenGame {
       }
     });
     panel.addEventListener("click", (e) => {
+      const plant = e.target.closest("[data-plant]");
+      if (plant) {
+        plantGardenSeed(plant.dataset.plant);
+        return;
+      }
+      const harvest = e.target.closest("[data-harvest-garden]");
+      if (harvest) {
+        harvestGardenFlowers(harvest.dataset.harvestGarden);
+        return;
+      }
       const preview = e.target.closest("[data-preview]");
       if (preview) {
         openClothingPreview(

@@ -1,4 +1,10 @@
-import { activeSaveKey } from "./game-data.js";
+import {
+  activeSaveKey,
+  flowerBundlePrice,
+  flowerBundleSize,
+  gardenCapacity,
+  gardenGrowthGameMinutes,
+} from "./game-data.js";
 
 export const MAX_LEVEL = 60;
 
@@ -34,6 +40,50 @@ function normalizeLoreRead(loreRead) {
     Array.isArray(loreRead)
       ? loreRead.filter((id) => typeof id === "string" && id.length > 0)
       : [],
+  );
+}
+
+function normalizeItemCounts(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      ([name, count]) =>
+        name.length > 0 && Number.isInteger(count) && count > 0,
+    ),
+  );
+}
+
+function normalizeGardenPlants(plants) {
+  if (!Array.isArray(plants)) return [];
+  return plants
+    .filter(
+      (plant) =>
+        plant &&
+        typeof plant.flower === "string" &&
+        plant.flower.length > 0 &&
+        Number.isFinite(plant.plantedAt) &&
+        plant.plantedAt >= 0,
+    )
+    .slice(0, gardenCapacity)
+    .map(({ flower, plantedAt }) => ({ flower, plantedAt }));
+}
+
+function normalizeQuests(quests) {
+  if (!quests || typeof quests !== "object" || Array.isArray(quests)) return {};
+  return Object.fromEntries(
+    Object.entries(quests)
+      .filter(
+        ([id, quest]) =>
+          id.length > 0 &&
+          quest &&
+          ["active", "complete"].includes(quest.status) &&
+          Number.isInteger(quest.progress) &&
+          quest.progress >= 0,
+      )
+      .map(([id, quest]) => [
+        id,
+        { status: quest.status, progress: quest.progress },
+      ]),
   );
 }
 
@@ -110,7 +160,10 @@ export class GameState {
     this.level = 1;
     this.xp = 0;
     this.loreRead = new Set();
+    this.quests = {};
     this.flowers = {};
+    this.seeds = {};
+    this.gardenPlants = [];
     this.potions = [];
     this.crystals = {};
     this.collected = new Set();
@@ -124,6 +177,7 @@ export class GameState {
     this.player = { x: 2000, y: 1500 };
     this.clothes = {};
     this.equipped = {};
+    this.houseOwned = false;
     this.horseOwned = false;
     this.riding = false;
     this.transformation = null;
@@ -136,11 +190,16 @@ export class GameState {
       level: this.level,
       xp: this.xp,
       loreRead: [...this.loreRead],
+      quests: Object.fromEntries(
+        Object.entries(this.quests).map(([id, quest]) => [id, { ...quest }]),
+      ),
       gameMinutes: this.gameMinutes,
       weather: { ...this.weather },
       puddles: this.puddles.map((puddle) => ({ ...puddle })),
       flowerRespawns: { ...this.flowerRespawns },
       flowers: this.flowers,
+      seeds: { ...this.seeds },
+      gardenPlants: this.gardenPlants.map((plant) => ({ ...plant })),
       discoveredFlowers: [...this.discoveredFlowers],
       potions: this.potions,
       crystals: this.crystals,
@@ -148,6 +207,7 @@ export class GameState {
       clothes: this.clothes,
       equipped: this.equipped,
       player: this.player,
+      houseOwned: this.houseOwned,
       horseOwned: this.horseOwned,
       riding: this.riding,
       transformation: this.transformation,
@@ -176,6 +236,86 @@ export class GameState {
     return levelsGained;
   }
 
+  sellFlowerBundle(flower) {
+    if (typeof flower !== "string" || !flower) {
+      throw new TypeError("A flower name is required.");
+    }
+    if ((this.flowers[flower] || 0) < flowerBundleSize) return false;
+    this.flowers[flower] -= flowerBundleSize;
+    if (this.flowers[flower] === 0) delete this.flowers[flower];
+    this.coins += flowerBundlePrice;
+    return true;
+  }
+
+  acceptQuest(questId) {
+    if (typeof questId !== "string" || !questId) {
+      throw new TypeError("Quest ID must be a non-empty string.");
+    }
+    if (this.quests[questId]) return false;
+    this.quests[questId] = { status: "active", progress: 0 };
+    return true;
+  }
+
+  advanceQuest(questId, amount, target) {
+    if (
+      typeof questId !== "string" ||
+      !Number.isInteger(amount) ||
+      amount < 1 ||
+      !Number.isInteger(target) ||
+      target < 1
+    ) {
+      throw new RangeError("Quest progress must use positive whole numbers.");
+    }
+    const quest = this.quests[questId];
+    if (!quest || quest.status !== "active") return null;
+    quest.progress = Math.min(target, quest.progress + amount);
+    if (quest.progress >= target) quest.status = "complete";
+    return { progress: quest.progress, completed: quest.status === "complete" };
+  }
+
+  plantGardenSeed(flower, gameMinutes) {
+    if (
+      typeof flower !== "string" ||
+      !flower ||
+      !Number.isFinite(gameMinutes) ||
+      gameMinutes < 0
+    ) {
+      throw new TypeError("A flower and a valid game time are required.");
+    }
+    if (!this.houseOwned) return "no-house";
+    if (this.gardenPlants.length >= gardenCapacity) return "full";
+    if (!(this.seeds[flower] > 0)) return "no-seed";
+
+    this.seeds[flower]--;
+    if (this.seeds[flower] === 0) delete this.seeds[flower];
+    this.gardenPlants.push({ flower, plantedAt: gameMinutes });
+    return "planted";
+  }
+
+  harvestGardenFlowers(flower, gameMinutes) {
+    if (
+      typeof flower !== "string" ||
+      !flower ||
+      !Number.isFinite(gameMinutes) ||
+      gameMinutes < 0
+    ) {
+      throw new TypeError("A flower and a valid game time are required.");
+    }
+    if (!this.houseOwned) return 0;
+    const remaining = [];
+    let harvested = 0;
+    this.gardenPlants.forEach((plant) => {
+      if (
+        plant.flower === flower &&
+        plant.plantedAt + gardenGrowthGameMinutes <= gameMinutes
+      )
+        harvested++;
+      else remaining.push(plant);
+    });
+    this.gardenPlants = remaining;
+    return harvested;
+  }
+
   save() {
     localStorage.setItem(activeSaveKey, JSON.stringify(this.snapshot()));
   }
@@ -195,6 +335,7 @@ export class GameState {
         data.xp,
       ));
       this.loreRead = normalizeLoreRead(data.loreRead);
+      this.quests = normalizeQuests(data.quests);
       this.gameMinutes =
         Number.isFinite(data.gameMinutes) && data.gameMinutes >= 0
           ? data.gameMinutes
@@ -206,6 +347,11 @@ export class GameState {
         this.gameMinutes,
       );
       this.flowers = data.flowers || {};
+      this.seeds = normalizeItemCounts(data.seeds);
+      this.houseOwned = data.houseOwned === true;
+      this.gardenPlants = this.houseOwned
+        ? normalizeGardenPlants(data.gardenPlants)
+        : [];
       this.potions = data.potions || [];
       this.crystals = data.crystals || {};
       this.collected = new Set(data.collected || []);
@@ -242,6 +388,7 @@ export class GameState {
       snapshot.xp,
     ));
     this.loreRead = normalizeLoreRead(snapshot.loreRead);
+    this.quests = normalizeQuests(snapshot.quests);
     this.gameMinutes =
       Number.isFinite(snapshot.gameMinutes) && snapshot.gameMinutes >= 0
         ? snapshot.gameMinutes
@@ -253,6 +400,11 @@ export class GameState {
       this.gameMinutes,
     );
     this.flowers = snapshot.flowers || {};
+    this.seeds = normalizeItemCounts(snapshot.seeds);
+    this.houseOwned = snapshot.houseOwned === true;
+    this.gardenPlants = this.houseOwned
+      ? normalizeGardenPlants(snapshot.gardenPlants)
+      : [];
     this.discoveredFlowers = new Set(snapshot.discoveredFlowers || Object.keys(snapshot.flowers || {}));
     this.potions = snapshot.potions;
     this.crystals = snapshot.crystals || {};
