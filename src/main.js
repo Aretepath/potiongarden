@@ -78,7 +78,7 @@ class PotionGardenGame {
       ];
     let vw = 0,
       vh = 0,
-      zoom = 1,
+      zoom = minZoom,
       cameraX = state.player.x,
       cameraY = state.player.y,
       cameraFollowsPlayer = true,
