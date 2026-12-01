@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Layla's Potion Garden</title>
-
-  <script type="module" crossorigin src="./assets/index-D0HHG-52.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-Dh9SsrDF.css">
+  <script type="module" crossorigin src="./assets/index-xPD7GYkC.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-6cey9HhD.css">
 </head>
 <body>
 <div class="game">
@@ -20,6 +19,10 @@
       <div class="location" id="location">🌼 Sunny Meadow</div>
       <div class="weather-status" id="weather-status" hidden></div>
       <div class="game-clock" id="game-clock" aria-label="Game clock">☀️ 08:00 · Day 1</div>
+      <div class="xp-hud">
+        <div class="xp-meta"><strong id="player-level">Level 1</strong><span id="xp-text">0/30 XP · 0%</span></div>
+        <div class="xp-track" id="xp-progress" role="progressbar" aria-label="Experience progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="xp-fill" id="xp-fill"></div></div>
+      </div>
       <div class="hint">Tap map to move · tap flowers or crystals to gather · walking over flowers wilts them &nbsp;·&nbsp; WASD / arrows</div>
       <div class="notice" id="notice"></div>
       <div class="celebration" id="celebration" aria-live="polite" aria-hidden="true"><div class="celebration-card"><div class="celebration-icon" id="celebration-icon">✨</div><strong id="celebration-title"></strong><span id="celebration-message"></span></div></div>
@@ -89,7 +92,6 @@
     <button class="action" type="button" data-close-lore>Back to the garden</button>
   </section>
 </div>
-
 </body>
 </html>
 
