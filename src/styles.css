@@ -22,6 +22,8 @@
   .location{position:absolute;top:15px;left:16px;padding:8px 13px;font-size:13px;font-weight:900;color:#42634a}
   .game-clock{position:absolute;top:15px;right:16px;padding:8px 13px;background:#fff4dcee;border:2px solid #b88d48;border-radius:13px;box-shadow:0 3px 10px #18352d66;color:#42634a;font-size:13px;font-weight:900;white-space:nowrap;user-select:none}
   .game-clock.night{background:#e5e9f2ee;border-color:#909bb6;color:#394766}
+  .weather-status{position:absolute;top:59px;left:16px;padding:7px 10px;background:#eaf5f3ed;border:2px solid #789fa0;border-radius:12px;box-shadow:0 3px 10px #18352d55;color:#42616a;font-size:12px;font-weight:900;white-space:nowrap}
+  .weather-status[hidden]{display:none}
   .right{position:relative;background:#faf1dc;border-left:3px solid #bd9955;display:flex;flex-direction:column;min-height:0}
   .right-head{height:39px;min-height:39px;display:flex;align-items:center;justify-content:space-between;padding:4px 12px 0 15px;color:#8e805e;font-size:11px;font-weight:900;letter-spacing:.7px;text-transform:uppercase}
   .menu-toggle{background:#e8dfc7;border:1px solid #c9b98f;border-radius:8px;padding:5px 9px;color:#526b49;font-size:11px;font-weight:900}

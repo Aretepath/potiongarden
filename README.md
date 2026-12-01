@@ -17,6 +17,7 @@ Use `npm run build` to create a production build in `dist/`, or `npm run preview
 - Drag with the middle mouse button to pan; pinch on a touch screen to zoom from 50% to 400%.
 - Trees block movement, so walk around their canopies.
 - The game starts at 08:00. One real hour is one in-game day; 20:00–00:00 is moonlit night.
+- Rain or snow arrives at random 2–3 in-game-hour intervals and lasts 20 in-game minutes. Rain leaves puddles for 30 minutes; walk through one to make a splash.
 
 ## Project layout
 

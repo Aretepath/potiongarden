@@ -1,5 +1,53 @@
 import { activeSaveKey } from "./game-data.js";
 
+function newWeatherState(gameMinutes) {
+  return {
+    type: "clear",
+    endsAt: 0,
+    nextAt: gameMinutes + 120 + Math.random() * 60,
+    nextPuddleAt: 0,
+  };
+}
+
+function normalizeWeather(weather, gameMinutes) {
+  if (
+    !weather ||
+    typeof weather !== "object" ||
+    Array.isArray(weather) ||
+    !["clear", "rain", "snow"].includes(weather.type) ||
+    !Number.isFinite(weather.endsAt) ||
+    weather.endsAt < 0 ||
+    !Number.isFinite(weather.nextAt) ||
+    weather.nextAt < 0 ||
+    !Number.isFinite(weather.nextPuddleAt) ||
+    weather.nextPuddleAt < 0
+  )
+    return newWeatherState(gameMinutes);
+  return {
+    type: weather.type,
+    endsAt: weather.endsAt,
+    nextAt: weather.nextAt,
+    nextPuddleAt: weather.nextPuddleAt,
+  };
+}
+
+function normalizePuddles(puddles, gameMinutes) {
+  if (!Array.isArray(puddles)) return [];
+  return puddles
+    .filter(
+      (puddle) =>
+        puddle &&
+        Number.isFinite(puddle.x) &&
+        Number.isFinite(puddle.y) &&
+        Number.isFinite(puddle.size) &&
+        puddle.size > 0 &&
+        Number.isFinite(puddle.expiresAt) &&
+        puddle.expiresAt > gameMinutes,
+    )
+    .slice(-80)
+    .map(({ x, y, size, expiresAt }) => ({ x, y, size, expiresAt }));
+}
+
 export class GameState {
   constructor(recipes) {
     this.recipes = recipes;
@@ -15,6 +63,8 @@ export class GameState {
     this.collected = new Set();
     this.discoveredFlowers = new Set();
     this.gameMinutes = 8 * 60;
+    this.weather = newWeatherState(this.gameMinutes);
+    this.puddles = [];
     this.tab = "alchemy";
     this.onlyAvailable = false;
     this.player = { x: 2000, y: 1500 };
@@ -30,6 +80,8 @@ export class GameState {
     return {
       coins: this.coins,
       gameMinutes: this.gameMinutes,
+      weather: { ...this.weather },
+      puddles: this.puddles.map((puddle) => ({ ...puddle })),
       flowers: this.flowers,
       discoveredFlowers: [...this.discoveredFlowers],
       potions: this.potions,
@@ -63,6 +115,8 @@ export class GameState {
         Number.isFinite(data.gameMinutes) && data.gameMinutes >= 0
           ? data.gameMinutes
           : 8 * 60;
+      this.weather = normalizeWeather(data.weather, this.gameMinutes);
+      this.puddles = normalizePuddles(data.puddles, this.gameMinutes);
       this.flowers = data.flowers || {};
       this.potions = data.potions || [];
       this.crystals = data.crystals || {};
@@ -99,6 +153,8 @@ export class GameState {
       Number.isFinite(snapshot.gameMinutes) && snapshot.gameMinutes >= 0
         ? snapshot.gameMinutes
         : 8 * 60;
+    this.weather = normalizeWeather(snapshot.weather, this.gameMinutes);
+    this.puddles = normalizePuddles(snapshot.puddles, this.gameMinutes);
     this.flowers = snapshot.flowers || {};
     this.discoveredFlowers = new Set(snapshot.discoveredFlowers || Object.keys(snapshot.flowers || {}));
     this.potions = snapshot.potions;

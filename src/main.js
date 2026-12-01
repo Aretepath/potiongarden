@@ -34,7 +34,8 @@ class PotionGardenGame {
       panel = document.getElementById("panel");
     const layout = document.querySelector(".layout"),
       rightMenu = document.getElementById("right-menu"),
-      menuToggle = document.getElementById("menu-toggle");
+      menuToggle = document.getElementById("menu-toggle"),
+      weatherStatus = document.getElementById("weather-status");
     const flowerImages = new Map();
     const gameDayRealTime = 60 * 60 * 1000,
       minZoom = 0.5,
@@ -81,6 +82,8 @@ class PotionGardenGame {
       mixFeedbackTimer = null,
       mixFeedback = null,
       gathering = null,
+      puddlePlayerIsIn = null,
+      splash = null,
       walkTarget = null,
       moving = false;
     const rand = seededRandom;
@@ -144,10 +147,77 @@ class PotionGardenGame {
         visibleHeight,
       };
     }
+    function randomWeatherInterval() {
+      return 120 + Math.random() * 60;
+    }
+    function createPuddle(createdAt) {
+      const angle = Math.random() * Math.PI * 2,
+        distance = 90 + Math.random() * 220,
+        x = Math.max(
+          35,
+          Math.min(W - 35, state.player.x + Math.cos(angle) * distance),
+        ),
+        y = Math.max(
+          35,
+          Math.min(H - 35, state.player.y + Math.sin(angle) * distance),
+        );
+      state.puddles.push({
+        x,
+        y,
+        size: 12 + Math.random() * 10,
+        expiresAt: createdAt + 30,
+      });
+      if (state.puddles.length > 80) state.puddles.shift();
+    }
+    function updateWeather() {
+      let changed = false;
+      const now = state.gameMinutes,
+        remainingPuddles = state.puddles.filter(
+          (puddle) => puddle.expiresAt > now,
+        );
+      if (remainingPuddles.length !== state.puddles.length) {
+        state.puddles = remainingPuddles;
+        changed = true;
+      }
+      if (state.weather.type !== "clear" && now >= state.weather.endsAt) {
+        state.weather.type = "clear";
+        state.weather.endsAt = 0;
+        state.weather.nextPuddleAt = 0;
+        changed = true;
+      }
+      if (state.weather.type === "clear" && now >= state.weather.nextAt) {
+        const startsAt = state.weather.nextAt;
+        if (now < startsAt + 20) {
+          state.weather.type = Math.random() < 0.5 ? "rain" : "snow";
+          state.weather.endsAt = startsAt + 20;
+          state.weather.nextPuddleAt =
+            state.weather.type === "rain" ? startsAt : 0;
+          state.weather.nextAt = startsAt + randomWeatherInterval();
+        } else {
+          state.weather.nextAt = startsAt + randomWeatherInterval();
+          while (state.weather.nextAt <= now)
+            state.weather.nextAt += randomWeatherInterval();
+        }
+        changed = true;
+      }
+      if (state.weather.type === "rain") {
+        while (
+          state.weather.nextPuddleAt < state.weather.endsAt &&
+          state.weather.nextPuddleAt <= now
+        ) {
+          if (state.weather.nextPuddleAt + 30 > now)
+            createPuddle(state.weather.nextPuddleAt);
+          state.weather.nextPuddleAt += 2;
+          changed = true;
+        }
+      }
+      return changed;
+    }
     function updateGameClock(now) {
       const elapsed = Math.max(0, now - lastClockUpdate);
       lastClockUpdate = now;
       state.gameMinutes += (elapsed * 1440) / gameDayRealTime;
+      const weatherChanged = updateWeather();
       const totalMinutes = Math.floor(state.gameMinutes),
         minuteOfDay = totalMinutes % 1440,
         hour = Math.floor(minuteOfDay / 60),
@@ -166,7 +236,7 @@ class PotionGardenGame {
         lastClockMinute = totalMinutes;
       }
       const gameHour = Math.floor(state.gameMinutes / 60);
-      if (gameHour !== lastSavedGameHour) {
+      if (gameHour !== lastSavedGameHour || weatherChanged) {
         state.save();
         lastSavedGameHour = gameHour;
       }
@@ -187,6 +257,147 @@ class PotionGardenGame {
       light.addColorStop(1, "rgba(12, 21, 54, 0.56)");
       ctx.fillStyle = light;
       ctx.fillRect(0, 0, vw, vh);
+    }
+    function drawPuddles(sx, sy, visibleWidth, visibleHeight) {
+      state.puddles.forEach((puddle) => {
+        if (
+          puddle.x < sx - puddle.size ||
+          puddle.x > sx + visibleWidth + puddle.size ||
+          puddle.y < sy - puddle.size ||
+          puddle.y > sy + visibleHeight + puddle.size
+        )
+          return;
+        ctx.fillStyle = "#397a7955";
+        ctx.strokeStyle = "#477f7966";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(
+          puddle.x,
+          puddle.y,
+          puddle.size,
+          puddle.size * 0.48,
+          -0.08,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#e3f6e4aa";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(
+          puddle.x - puddle.size * 0.2,
+          puddle.y - puddle.size * 0.08,
+          puddle.size * 0.42,
+          puddle.size * 0.13,
+          -0.08,
+          Math.PI * 1.08,
+          Math.PI * 1.82,
+        );
+        ctx.stroke();
+      });
+    }
+    function drawPuddleSplash(t) {
+      if (!splash) return;
+      const progress = (t - splash.started) / 420;
+      if (progress >= 1) {
+        splash = null;
+        return;
+      }
+      ctx.save();
+      ctx.globalAlpha = 1 - progress;
+      ctx.strokeStyle = "#e7ffff";
+      ctx.lineWidth = 2;
+      for (let wave = 0; wave < 2; wave++) {
+        const waveProgress = Math.max(0, progress - wave * 0.3);
+        ctx.beginPath();
+        ctx.ellipse(
+          splash.x,
+          splash.y + 28,
+          5 + waveProgress * 15,
+          2 + waveProgress * 7,
+          0,
+          0,
+          Math.PI * 2,
+        );
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#efffff";
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(
+          splash.x + side * (5 + progress * 10),
+          splash.y + 24 - progress * (8 + (side > 0 ? 5 : 0)),
+          1.5,
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    function updatePuddleSplash() {
+      const puddle = state.puddles.find(
+        (item) =>
+          Math.hypot(item.x - state.player.x, item.y - state.player.y) <
+          item.size + 10,
+      );
+      if (puddle === puddlePlayerIsIn) return;
+      puddlePlayerIsIn = puddle || null;
+      if (puddle) {
+        splash = {
+          x: state.player.x,
+          y: state.player.y,
+          started: performance.now(),
+        };
+        tell("Splash! 💦");
+      }
+    }
+    function drawWeatherEffects(t) {
+      const type = state.weather.type;
+      if (type === "clear") return;
+      ctx.save();
+      if (type === "rain") {
+        ctx.strokeStyle = "#e1f4ff99";
+        ctx.lineWidth = 1.5;
+        for (let index = 0; index < 90; index++) {
+          const x = (seededRandom(1100 + index) * vw + t * 0.16) % vw,
+            y = (seededRandom(2200 + index) * vh + t * 0.42) % vh;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - 4, y + 11);
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = "#fffdf0dd";
+        for (let index = 0; index < 45; index++) {
+          const x =
+              (seededRandom(3300 + index) * vw +
+                Math.sin(t / 900 + index) * 14 +
+                vw) %
+              vw,
+            y = (seededRandom(4400 + index) * vh + t * 0.025) % vh,
+            radius = 1.5 + seededRandom(5500 + index) * 2;
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+    function updateWeatherStatus() {
+      const weather = state.weather;
+      if (weather.type === "clear") {
+        weatherStatus.hidden = true;
+        return;
+      }
+      const label =
+          weather.type === "rain" ? "🌧 Rain" : "❄ Snow",
+        remaining = Math.ceil(Math.max(0, weather.endsAt - state.gameMinutes)),
+        text = `${label} · ${remaining} min left`;
+      weatherStatus.hidden = false;
+      if (weatherStatus.textContent !== text)
+        weatherStatus.textContent = text;
     }
     window.addEventListener("resize", resize);
     resize();
@@ -546,152 +757,330 @@ class PotionGardenGame {
       ctx.fillText(s.label, x, y - 64);
       ctx.textBaseline = "alphabetic";
     }
-    function drawHorse() {
+    function drawHorse(t) {
       const x = state.player.x,
-        y = state.player.y;
-      ctx.fillStyle = "#3c5a40";
+        y = state.player.y,
+        gait = moving ? Math.sin(t / 130) : 0,
+        outline = "#503e38",
+        coat = "#bd8059",
+        mane = "#65463e";
+      ctx.fillStyle = "#385b4377";
       ctx.beginPath();
-      ctx.ellipse(x, y + 21, 37, 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(x, y + 31, 39, 8, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#594335";
+      ctx.strokeStyle = mane;
       ctx.lineWidth = 6;
       ctx.lineCap = "round";
-      for (let side of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(x + side * 18, y + 3);
-        ctx.lineTo(x + side * 20, y + 26);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(x + side * 4, y + 5);
-        ctx.lineTo(x + side * 3, y + 26);
-        ctx.stroke();
-      }
-      ctx.fillStyle = "#a96c45";
-      ctx.strokeStyle = "#563f34";
-      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(x, y - 2, 30, 17, -0.05, 0, Math.PI * 2);
+      ctx.moveTo(x - 26, y - 4);
+      ctx.quadraticCurveTo(x - 43, y - 12, x - 38, y - 28);
+      ctx.stroke();
+      ctx.fillStyle = "#8c5a47";
+      ctx.beginPath();
+      ctx.arc(x - 38, y - 28, 4, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x + 15, y - 11);
-      ctx.quadraticCurveTo(x + 25, y - 24, x + 26, y - 36);
-      ctx.lineTo(x + 40, y - 35);
-      ctx.quadraticCurveTo(x + 44, y - 23, x + 35, y - 13);
-      ctx.lineTo(x + 26, y - 1);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#684237";
-      ctx.beginPath();
-      ctx.moveTo(x + 25, y - 37);
-      ctx.lineTo(x + 23, y - 47);
-      ctx.lineTo(x + 30, y - 39);
-      ctx.lineTo(x + 36, y - 48);
-      ctx.lineTo(x + 37, y - 36);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#493830";
-      ctx.beginPath();
-      ctx.arc(x + 36, y - 29, 2.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#664535";
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(x - 25, y - 5);
-      ctx.quadraticCurveTo(x - 42, y - 16, x - 39, y - 29);
-      ctx.stroke();
-      ctx.fillStyle = "#805343";
-      ctx.strokeStyle = "#553c34";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(x - 18, y - 18, 34, 8, 4);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = "#e0b967";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x - 13, y - 17);
-      ctx.lineTo(x - 13, y - 11);
-      ctx.moveTo(x + 10, y - 17);
-      ctx.lineTo(x + 10, y - 11);
-      ctx.stroke();
-      ctx.strokeStyle = "#dfbd79";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x + 32, y - 29);
-      ctx.quadraticCurveTo(x + 17, y - 25, x + 9, y - 20);
-      ctx.stroke();
-    }
-    function drawPlayer(riding = false, t = performance.now()) {
-      const x = state.player.x,
-        y = state.player.y - (riding ? 25 : 0);
-      ctx.fillStyle = "#385b43";
-      ctx.beginPath();
-      ctx.ellipse(x, y + 25, 19, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
-      const gait = moving ? Math.sin(t / 90) : 0;
-      for (const side of [-1, 1]) {
+      for (const leg of [
+        { offset: -21, phase: 0 },
+        { offset: -11, phase: Math.PI },
+        { offset: 13, phase: Math.PI },
+        { offset: 24, phase: 0 },
+      ]) {
+        const swing = moving ? Math.sin(t / 130 + leg.phase) * 3 : 0;
         ctx.save();
-        ctx.translate(x + (side < 0 ? -7 : 8), y + 10);
-        ctx.rotate(gait * side * 0.28);
-        ctx.fillStyle = "#644c3f";
-        ctx.strokeStyle = "#403c36";
+        ctx.translate(x + leg.offset + swing, y + 7);
+        ctx.fillStyle = leg.offset < 0 ? "#a66b4d" : "#b77751";
+        ctx.strokeStyle = outline;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.roundRect(-5, 0, 10, 17, 4);
+        ctx.roundRect(-4, 0, 8, 22, 4);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = "#e2bb73";
+        ctx.fillStyle = "#493b37";
         ctx.beginPath();
-        ctx.ellipse(0, 17, 8, 4, 0, 0, Math.PI * 2);
+        ctx.roundRect(-5, 17, 10, 7, [2, 2, 4, 4]);
         ctx.fill();
         ctx.stroke();
         ctx.restore();
       }
-      // Leaf-shaped traveling cloak
-      ctx.fillStyle = "#4b9b87";
-      ctx.strokeStyle = "#345345";
+      ctx.fillStyle = coat;
+      ctx.strokeStyle = outline;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(x - 13, y - 7);
-      ctx.quadraticCurveTo(x - 26, y + 2, x - 21, y + 19);
-      ctx.quadraticCurveTo(x, y + 26, x + 20, y + 17);
-      ctx.quadraticCurveTo(x + 18, y + 2, x + 10, y - 8);
+      ctx.ellipse(x, y - 1, 32, 19, -0.04, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + 14, y - 14);
+      ctx.quadraticCurveTo(x + 24, y - 23, x + 26, y - 43);
+      ctx.quadraticCurveTo(x + 33, y - 47, x + 40, y - 37);
+      ctx.lineTo(x + 44, y - 22);
+      ctx.quadraticCurveTo(x + 39, y - 10, x + 31, y - 4);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.strokeStyle = "#d5bd71";
-      ctx.lineWidth = 3;
+      ctx.fillStyle = mane;
       ctx.beginPath();
-      ctx.moveTo(x - 13, y + 4);
-      ctx.quadraticCurveTo(x, y + 12, x + 16, y + 3);
+      ctx.moveTo(x + 13, y - 15);
+      ctx.quadraticCurveTo(x + 22, y - 26, x + 19, y - 36);
+      ctx.lineTo(x + 27, y - 34);
+      ctx.lineTo(x + 24, y - 45);
+      ctx.lineTo(x + 34, y - 38);
+      ctx.quadraticCurveTo(x + 28, y - 24, x + 27, y - 12);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
-      const gatheringNode =
+      ctx.fillStyle = coat;
+      ctx.beginPath();
+      ctx.ellipse(x + 39, y - 36, 12, 14, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = mane;
+      ctx.beginPath();
+      ctx.moveTo(x + 31, y - 45);
+      ctx.lineTo(x + 29, y - 57);
+      ctx.quadraticCurveTo(x + 37, y - 54, x + 38, y - 45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = coat;
+      ctx.beginPath();
+      ctx.moveTo(x + 38, y - 46);
+      ctx.lineTo(x + 44, y - 56);
+      ctx.quadraticCurveTo(x + 48, y - 49, x + 45, y - 41);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#e9c39c";
+      ctx.beginPath();
+      ctx.ellipse(x + 47, y - 29, 8, 6, 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = outline;
+      ctx.beginPath();
+      ctx.arc(x + 42, y - 38, 2.2, 0, Math.PI * 2);
+      ctx.arc(x + 51, y - 29, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff7e2";
+      ctx.beginPath();
+      ctx.arc(x + 42.6, y - 38.8, 0.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f4d18a";
+      ctx.beginPath();
+      ctx.ellipse(x - 5, y - 18, 20, 7, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = "#82609a";
+      ctx.beginPath();
+      ctx.roundRect(x - 20, y - 17, 29, 8, [5, 5, 2, 2]);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#e5bd68";
+      ctx.beginPath();
+      ctx.roundRect(x - 20, y - 11, 29, 3, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#d9b866";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + 43, y - 36);
+      ctx.quadraticCurveTo(x + 25, y - 30, x + 8, y - 17);
+      ctx.stroke();
+    }
+    function drawPlayer(riding = false, t = performance.now()) {
+      const x = state.player.x,
+        gait = moving ? Math.sin(t / 130) : 0,
+        bodyBob = moving ? (1 - Math.cos(t / 130)) * 0.8 : 0,
+        y = state.player.y - (riding ? 25 : 0) - bodyBob,
+        gatheringNode =
           gathering && nodes.find((node) => node.id === gathering.id),
-        mixing = Boolean(state.transformation || state.mixing);
-      function drawArm(points) {
+        mixing = Boolean(state.transformation || state.mixing),
+        outline = "#354a45",
+        skin = "#f2c99e",
+        hair = "#754538",
+        equippedColor = (slot, palette, fallback) => {
+          const index = clothingNames[slot].indexOf(state.equipped[slot]);
+          return index >= 0 ? palette[index] : fallback;
+        },
+        coatColor = equippedColor(
+          "Coat",
+          ["#6d9d70", "#6f9fc0", "#9674ad", "#5a88a5"],
+          "#6d9d70",
+        ),
+        trouserColor = equippedColor(
+          "Trousers",
+          ["#567a72", "#4d7797", "#555578", "#756184"],
+          "#567a72",
+        ),
+        shoeColor = equippedColor(
+          "Shoes",
+          ["#895b42", "#6285a0", "#66547e", "#b1833f"],
+          "#895b42",
+        ),
+        hatColor = equippedColor(
+          "Hat",
+          ["#88b765", "#6397bd", "#9d7bc0", "#e4bd53"],
+          "#88b765",
+        ),
+        scarfColor = equippedColor(
+          "Scarf",
+          ["#dc766c", "#65a9c2", "#ac7bb3", "#e2b451"],
+          "#dc766c",
+        ),
+        gloveColor = equippedColor(
+          "Gloves",
+          ["#d8b27e", "#8db9d3", "#b393c9", "#dfc16c"],
+          skin,
+        ),
+        hatName = state.equipped.Hat || "",
+        scarfName = state.equipped.Scarf || "",
+        hasGloves = Boolean(state.equipped.Gloves);
+      if (!riding) {
+        ctx.fillStyle = "#385b4388";
+        ctx.beginPath();
+        ctx.ellipse(x, y + 36, 20, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const side of [-1, 1]) {
+        ctx.save();
+        const step = gait * side;
+        ctx.translate(x + side * 6, y + 15 - Math.max(0, step) * 4);
+        ctx.rotate(step * 0.28);
+        ctx.fillStyle = trouserColor;
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-5, -1, 10, 18, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = shoeColor;
+        ctx.beginPath();
+        ctx.roundRect(-7, 12, 14, 10, [4, 5, 3, 3]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#f3d9a3";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-5, 19);
+        ctx.quadraticCurveTo(0, 21, 6, 19);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = coatColor;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(x - 14, y - 15, 28, 37, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff28";
+      ctx.beginPath();
+      ctx.roundRect(x - 10, y - 11, 6, 24, 3);
+      ctx.fill();
+      for (const side of [-1, 1]) {
+        if (
+          mixing ||
+          (gatheringNode &&
+            side === (gatheringNode.x < x ? -1 : 1))
+        )
+          continue;
+        const swing = moving ? gait * -side * 5 : 0;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(x + side * 10, y - 10);
+        ctx.quadraticCurveTo(
+          x + side * 18,
+          y - 3 + swing,
+          x + side * 16,
+          y + 8 + swing,
+        );
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 10;
+        ctx.stroke();
+        ctx.strokeStyle = coatColor;
+        ctx.lineWidth = 7;
+        ctx.stroke();
+        ctx.fillStyle = hasGloves ? gloveColor : skin;
+        ctx.beginPath();
+        ctx.arc(x + side * 16, y + 9 + swing, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#dce9c5";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x - 9, y - 13);
+      ctx.lineTo(x, y - 5);
+      ctx.lineTo(x - 2, y + 1);
+      ctx.lineTo(x - 11, y - 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + 9, y - 13);
+      ctx.lineTo(x, y - 5);
+      ctx.lineTo(x + 2, y + 1);
+      ctx.lineTo(x + 11, y - 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f1d88b";
+      for (const buttonY of [y + 3, y + 11]) {
+        ctx.beginPath();
+        ctx.arc(x, buttonY, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = skin;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x - 4, y - 21, 8, 9, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = scarfColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x - 12, y - 18, 24, 8, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + 7, y - 12);
+      ctx.lineTo(x + 12, y + 1);
+      ctx.lineTo(x + 5, y - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#fff2ce";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x - 7, y - 14);
+      ctx.lineTo(x + 5, y - 14);
+      ctx.stroke();
+      function drawReach(points) {
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         ctx.beginPath();
         ctx.moveTo(points[0], points[1]);
         ctx.quadraticCurveTo(points[2], points[3], points[4], points[5]);
-        ctx.strokeStyle = "#345345";
+        ctx.strokeStyle = outline;
         ctx.lineWidth = 8;
         ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(points[0], points[1]);
         ctx.quadraticCurveTo(points[2], points[3], points[4], points[5]);
-        ctx.strokeStyle = "#4b9b87";
+        ctx.strokeStyle = coatColor;
         ctx.lineWidth = 5;
         ctx.stroke();
+        ctx.fillStyle = hasGloves ? gloveColor : skin;
         ctx.beginPath();
         ctx.arc(points[4], points[5], 4, 0, Math.PI * 2);
-        ctx.fillStyle = "#edc48b";
         ctx.fill();
         ctx.lineWidth = 1.5;
-        ctx.strokeStyle = "#493e3b";
+        ctx.strokeStyle = outline;
         ctx.stroke();
       }
       if (gatheringNode) {
@@ -702,114 +1091,126 @@ class PotionGardenGame {
           vy = dy / length,
           side = dx < 0 ? -1 : 1,
           bob = Math.sin(t / 85) * 2;
-        drawArm([
+        drawReach([
           x + side * 10,
-          y - 1,
+          y - 7,
           x + side * 17 + vx * 3,
-          y + 3 + vy * 4,
-          x + side * 18 + vx * 13,
-          y + 6 + vy * 10 + bob,
-        ]);
-        drawArm([
-          x - side * 10,
-          y,
-          x - side * 17,
-          y + 5,
-          x - side * 15,
-          y + 12 - bob * 0.35,
+          y - 3 + vy * 4,
+          x + side * 20 + vx * 12,
+          y + vy * 10 + bob,
         ]);
       } else if (mixing) {
-        const bob = Math.sin(t / 100) * 2.5;
-        drawArm([x - 9, y - 1, x - 17, y + 4, x - 7, y + 13 + bob]);
-        drawArm([x + 9, y - 1, x + 17, y + 4, x + 7, y + 13 - bob]);
+        const bob = Math.sin(t / 100) * 2;
+        drawReach([x - 10, y - 6, x - 17, y - 1, x - 8, y + 7 + bob]);
+        drawReach([x + 10, y - 6, x + 17, y - 1, x + 8, y + 7 - bob]);
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.font = "17px system-ui";
-        ctx.fillText("🧪", x, y + 15);
+        ctx.font = "16px system-ui";
+        ctx.fillText("🧪", x, y + 8);
         ctx.textBaseline = "alphabetic";
-      } else if (moving) {
-        const swing = Math.sin(t / 90) * 6;
-        drawArm([x - 9, y, x - 17, y + 2 + swing * 0.5, x - 17, y + 9 + swing]);
-        drawArm([x + 9, y, x + 17, y + 2 - swing * 0.5, x + 17, y + 9 - swing]);
       }
-      ctx.fillStyle = "#edc48b";
-      ctx.strokeStyle = "#493e3b";
-      ctx.lineWidth = 2.5;
+      ctx.fillStyle = hair;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(x, y - 12, 12, 0, Math.PI * 2);
+      ctx.ellipse(x, y - 29, 15, 15, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#a95e43";
+      for (const side of [-1, 1]) {
+        ctx.fillStyle = skin;
+        ctx.beginPath();
+        ctx.arc(x + side * 12, y - 28, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.fillStyle = skin;
       ctx.beginPath();
-      ctx.arc(x - 2, y - 17, 12, Math.PI, Math.PI * 2);
-      ctx.lineTo(x + 11, y - 6);
-      ctx.quadraticCurveTo(x + 2, y - 8, x - 9, y - 7);
-      ctx.closePath();
+      ctx.ellipse(x, y - 29, 12, 13, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "#35463b";
+      ctx.fillStyle = "#d88b7d";
       ctx.beginPath();
-      ctx.arc(x - 4, y - 11, 1.6, 0, Math.PI * 2);
-      ctx.arc(x + 4, y - 11, 1.6, 0, Math.PI * 2);
+      ctx.arc(x - 7, y - 25, 2, 0, Math.PI * 2);
+      ctx.arc(x + 7, y - 25, 2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#a45143";
+      ctx.fillStyle = "#fffdf3";
+      ctx.beginPath();
+      ctx.ellipse(x - 4, y - 30, 2.5, 3.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 4, y - 30, 2.5, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#354a45";
+      ctx.beginPath();
+      ctx.arc(x - 3.5, y - 30, 1.5, 0, Math.PI * 2);
+      ctx.arc(x + 4.5, y - 30, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = hair;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(x, y - 8, 3.5, 0.15, Math.PI - 0.15);
+      ctx.moveTo(x - 7, y - 35);
+      ctx.quadraticCurveTo(x - 4, y - 37, x - 2, y - 35);
+      ctx.moveTo(x + 2, y - 35);
+      ctx.quadraticCurveTo(x + 5, y - 37, x + 7, y - 35);
       ctx.stroke();
-      const hat = state.equipped.Hat || "";
-      const hatColor =
-        hat.includes("Moon") || hat.includes("Twilight")
-          ? "#7957a5"
-          : hat.includes("Golden") || hat.includes("Sunshine")
-            ? "#d39b39"
-            : hat.includes("Bluebell") || hat.includes("Sky")
-              ? "#4a83b1"
-              : "#588151";
-      ctx.fillStyle = hatColor;
-      ctx.strokeStyle = "#403b47";
-      ctx.lineWidth = 2.5;
+      ctx.fillStyle = "#d99478";
       ctx.beginPath();
-      ctx.moveTo(x - 15, y - 20);
-      ctx.quadraticCurveTo(x - 12, y - 39, x - 3, y - 44);
-      ctx.quadraticCurveTo(x + 3, y - 36, x + 8, y - 22);
+      ctx.arc(x, y - 26, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#9c5146";
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.arc(x, y - 24, 3.5, 0.2, Math.PI - 0.2);
+      ctx.stroke();
+      ctx.fillStyle = hair;
+      ctx.beginPath();
+      ctx.moveTo(x - 13, y - 31);
+      ctx.quadraticCurveTo(x - 15, y - 42, x - 6, y - 43);
+      ctx.quadraticCurveTo(x + 4, y - 47, x + 12, y - 38);
+      ctx.lineTo(x + 10, y - 33);
+      ctx.quadraticCurveTo(x + 5, y - 37, x + 1, y - 34);
+      ctx.quadraticCurveTo(x - 5, y - 38, x - 13, y - 31);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.beginPath();
-      ctx.ellipse(x - 3, y - 20, 19, 4.5, -0.05, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = "#f8d678";
-      ctx.beginPath();
-      ctx.arc(x - 3, y - 28, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-      const scarf = state.equipped.Scarf;
-      if (scarf) {
-        ctx.fillStyle =
-          scarf.includes("Star") || scarf.includes("Golden")
-            ? "#e8b44e"
-            : "#d66e73";
-        ctx.strokeStyle = "#59454a";
-        ctx.lineWidth = 1.5;
+      ctx.fillStyle = hatColor;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
+      if (hatName.includes("Crown") || hatName.includes("Tiara")) {
         ctx.beginPath();
-        ctx.roundRect(x - 10, y - 2, 20, 6, 3);
+        ctx.moveTo(x - 12, y - 42);
+        ctx.lineTo(x - 10, y - 53);
+        ctx.lineTo(x - 3, y - 47);
+        ctx.lineTo(x, y - 55);
+        ctx.lineTo(x + 4, y - 47);
+        ctx.lineTo(x + 11, y - 53);
+        ctx.lineTo(x + 12, y - 42);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(x + 7, y + 1);
-        ctx.lineTo(x + 12, y + 12);
-        ctx.lineTo(x + 5, y + 11);
+        ctx.roundRect(x - 13, y - 43, 26, 4, 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.roundRect(x - 10, y - 53, 20, 12, [7, 7, 3, 3]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(x, y - 42, 17, 4, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
+      ctx.fillStyle = "#f8e39c";
+      ctx.beginPath();
+      ctx.arc(x + 1, y - 47, 2, 0, Math.PI * 2);
+      ctx.fill();
       ctx.textAlign = "center";
-      ctx.font = "bold 12px system-ui";
+      ctx.font = "bold 11px system-ui";
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#38533e";
-      ctx.strokeText("Layla", x, y - 51);
+      ctx.strokeText("Layla", x, y - 59);
       ctx.fillStyle = "#fff3cd";
-      ctx.fillText("Layla", x, y - 51);
+      ctx.fillText("Layla", x, y - 59);
     }
     function drawBiomeGround() {
       const palette = {
@@ -1002,6 +1403,7 @@ class PotionGardenGame {
       ctx.scale(zoom, zoom);
       ctx.translate(-cameraX, -cameraY);
       drawBiomeGround();
+      drawPuddles(sx, sy, visibleWidth, visibleHeight);
       drawTrail(() => {
         ctx.moveTo(-60, 800);
         ctx.bezierCurveTo(900, 600, 850, 1800, 1900, 1500);
@@ -1083,8 +1485,9 @@ class PotionGardenGame {
         else drawFlower(n);
       });
       drawGatheringBar(t);
-      if (state.riding && state.horseOwned) drawHorse();
+      if (state.riding && state.horseOwned) drawHorse(t);
       drawPlayer(state.riding && state.horseOwned, t);
+      drawPuddleSplash(t);
       ctx.restore();
       if (isNight) {
         ctx.save();
@@ -1107,6 +1510,8 @@ class PotionGardenGame {
         });
         ctx.restore();
       }
+      drawWeatherEffects(t);
+      updateWeatherStatus();
       const near = shops.find(
           (s) => Math.hypot(s.x - state.player.x, s.y - state.player.y) < 170,
         ),
@@ -1183,6 +1588,7 @@ class PotionGardenGame {
           tell("Gathering paused. Stay still and click the item again.");
         }
       }
+      updatePuddleSplash();
       requestAnimationFrame(move);
     }
     function updatePinchZoom() {
@@ -1742,7 +2148,7 @@ class PotionGardenGame {
       );
     }
     function renderStable() {
-      return `<h2>🐴 Meadow Stable</h2><p class="sub">Meet a trusty horse to explore the garden together. Riding doubles Layla's walking speed.</p><div class="section-title">Stable</div>${state.horseOwned ? `<div class="card"><div class="cardhead"><span>🌟 Your horse</span><span class="rarity rare">BEST FRIEND</span></div><p>Your horse is ready for an adventure. Ride to travel twice as fast!</p><button class="action" data-toggle-riding>${state.riding ? "Get off and walk" : "🐎 Saddle up and ride"}</button></div>` : `<div class="card"><div class="cardhead"><span>🐴 Meadow horse</span><span class="rarity epic">SPECIAL</span></div><p>A gentle horse who will carry Layla around the garden at double speed.</p><p><strong>600 coins</strong> · More than three Epic clothes items!</p>${atStable() ? "" : `<p>Visit the Horse Stable on the map to buy your horse.</p>`}<button class="action" data-buy-horse ${!atStable() || state.coins < 600 ? "disabled" : ""}>Buy horse · 🪙 600</button></div>`}<div class="section-title">Your coins</div><div class="empty">You have 🪙 ${state.coins}. ${state.coins < 600 && !state.horseOwned ? "Sell potions at the market to save up for a horse." : ""}</div>`;
+      return `<h2>🐴 Meadow Stable</h2><p class="sub">Meet a trusty horse to explore the garden together. Riding doubles Layla's walking speed.</p><div class="section-title">Stable</div>${state.horseOwned ? `<div class="card"><div class="cardhead"><span>🌟 Your horse</span><span class="rarity rare">BEST FRIEND</span></div><p>Your horse is ready for an adventure. Ride to travel twice as fast!</p><button class="action" data-toggle-riding>${state.riding ? "Get off and walk" : "🐎 Saddle up and ride"}</button></div>` : `<div class="card"><div class="cardhead"><span>🐴 Meadow horse</span><span class="rarity epic">SPECIAL</span></div><p>A gentle horse who will carry Layla around the garden at double speed.</p><p><strong>600 coins</strong> · No outfit requirements.</p>${atStable() ? "" : `<p>Visit the Horse Stable on the map to buy your horse.</p>`}<button class="action" data-buy-horse ${!atStable() || state.coins < 600 ? "disabled" : ""}>Buy horse · 🪙 600</button></div>`}<div class="section-title">Your coins</div><div class="empty">You have 🪙 ${state.coins}. ${state.coins < 600 && !state.horseOwned ? "Sell potions at the market to save up for a horse." : ""}</div>`;
     }
     function update() {
       updateHeader();
