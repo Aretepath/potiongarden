@@ -2,20 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Layla's Potion Garden</title>
-  <script type="module" crossorigin src="./assets/index-D0pg1rWz.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BSRfsDwj.css">
+
+  <script type="module" crossorigin src="./assets/index-8WhHgJbe.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-XhTqxGS9.css">
 </head>
 <body>
 <div class="game">
   <header>
     <div class="brand">🌿 Layla's Potion Garden<small>A peaceful little adventure</small></div>
-    <div class="header-actions"><button class="bag-open-button" id="open-bag" type="button" aria-label="Open bag" aria-haspopup="dialog" aria-controls="bag-modal"><span aria-hidden="true">🎒</span><span class="bag-label">Bag</span></button><button class="game-menu-button" id="open-game-menu" type="button">☰ Game</button><div class="stats"><div class="stat">🪙 <span id="coins">25</span></div><div class="stat">🧪 <span id="potion-total">0</span></div></div></div>
+    <div class="header-actions"><button class="bag-open-button" id="open-bag" type="button" aria-label="Open bag" aria-haspopup="dialog" aria-controls="bag-modal"><span aria-hidden="true">🎒</span><span class="bag-label">Bag</span></button><button class="game-menu-button" id="open-game-menu" type="button" aria-label="Open menu">☰ Menu</button><div class="stats"><div class="stat">🪙 <span id="coins">25</span></div><div class="stat">🧪 <span id="potion-total">0</span></div></div></div>
   </header>
   <main class="layout">
     <section class="world-wrap" aria-label="Game world">
-      <canvas id="world" tabindex="0" aria-label="Tap the map to move, flowers and crystals to gather, characters to talk, or glowing landmarks to read. Walking over flowers tramples them until they regrow. Move with WASD or the arrow keys."></canvas>
+      <canvas id="world" tabindex="0" aria-label="Choose a map location to move, gather flowers and crystals, talk to characters, or read glowing landmarks. Walking over flowers tramples them until they regrow. Move with WASD or the arrow keys."></canvas>
       <div class="location" id="location">🌼 Sunny Meadow</div>
       <div class="weather-status" id="weather-status" hidden></div>
       <div class="game-clock" id="game-clock" aria-label="Game clock">☀️ 08:00 · Day 1</div>
@@ -23,7 +24,7 @@
         <div class="xp-meta"><strong id="player-level">Level 1</strong><span id="xp-text">0/30 XP · 0%</span></div>
         <div class="xp-track" id="xp-progress" role="progressbar" aria-label="Experience progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="xp-fill" id="xp-fill"></div></div>
       </div>
-      <div class="hint">Tap to move · gather flowers/crystals · talk to characters · read glowing landmarks · WASD / arrows</div>
+      <div class="hint">Gather flowers/crystals · talk to characters · read glowing landmarks</div>
       <div class="notice" id="notice"></div>
       <div class="celebration" id="celebration" aria-live="polite" aria-hidden="true"><div class="celebration-card"><div class="celebration-icon" id="celebration-icon">✨</div><strong id="celebration-title"></strong><span id="celebration-message"></span></div></div>
     </section>
@@ -113,6 +114,7 @@
     <button class="action character-close-action" type="button" data-close-character>Back to the garden</button>
   </section>
 </div>
+
 </body>
 </html>
 
